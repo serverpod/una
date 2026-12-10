@@ -53,7 +53,8 @@ dev_dependencies:
   very_good_analysis: ^10.0.0
 
 flutter:
-  # The Phosphor icon fonts, copied unchanged from phosphor_flutter 2.1.0.
+  # The Phosphor icon fonts of phosphor_flutter 2.1.0, their contours
+  # reoriented (fonts/phosphor/README.md).
   # MIT licensed: see fonts/phosphor/LICENSE and this package's LICENSE.
   # They are the only fonts una bundles; text uses the platform font.
   fonts:
