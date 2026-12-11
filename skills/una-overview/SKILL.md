@@ -365,9 +365,12 @@ a description, then every example's real source. Regenerate with
 
 **Conversation**
 
-- [Chat List](components/chat-list.md), [Chat
+- [Chat List](components/chat-list.md) (pinning a question, loading
+  history, going to any message), [Chat
   Bubble](components/chat-bubble.md),
   [Streaming Text](components/streaming-text.md).
+- [Markdown](components/markdown.md): an assistant's reply, streamed,
+  selectable and in the app's theme.
 
 **Surfaces and content**
 

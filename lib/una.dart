@@ -142,6 +142,7 @@ export 'src/components/line_chart.dart';
 export 'src/components/list_detail_layout.dart';
 export 'src/components/list_section.dart' hide debugListSectionDivider;
 export 'src/components/list_tile.dart';
+export 'src/components/markdown.dart';
 export 'src/components/menubar.dart';
 export 'src/components/navigation_bar.dart'
     hide DestinationIcon, badgedDestinationIcon;
@@ -268,6 +269,7 @@ export 'src/theme/components/kbd.dart';
 export 'src/theme/components/layout.dart';
 export 'src/theme/components/list_section.dart';
 export 'src/theme/components/list_tile.dart';
+export 'src/theme/components/markdown.dart';
 export 'src/theme/components/menubar.dart';
 export 'src/theme/components/navigation_bar.dart';
 export 'src/theme/components/navigation_menu.dart';

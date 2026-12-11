@@ -54,6 +54,7 @@ import 'package:example/docs/pages/liquid_glass.dart';
 import 'package:example/docs/pages/list_detail_layout.dart';
 import 'package:example/docs/pages/list_section.dart';
 import 'package:example/docs/pages/list_tile.dart';
+import 'package:example/docs/pages/markdown.dart';
 import 'package:example/docs/pages/menubar.dart';
 import 'package:example/docs/pages/motion.dart';
 import 'package:example/docs/pages/navigation_bar.dart';
@@ -212,6 +213,7 @@ final componentDocs = [
   listDetailLayoutDoc,
   listSectionDoc,
   listTileDoc,
+  markdownDoc,
   menubarDoc,
   navigationBarDoc,
   navigationMenuDoc,
@@ -467,7 +469,7 @@ final componentCategories = <DocCategory>[
     description:
         'Conversations, built from message bubbles, a list that keeps its '
         'place, and text that streams in.',
-    items: [chatBubbleDoc, chatListDoc, streamingTextDoc],
+    items: [chatBubbleDoc, chatListDoc, markdownDoc, streamingTextDoc],
   ),
 ];
 

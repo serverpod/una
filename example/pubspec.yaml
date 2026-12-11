@@ -81,6 +81,7 @@ flutter:
     - lib/docs/examples/list_detail_layout/
     - lib/docs/examples/layout/
     - lib/docs/examples/list_section/
+    - lib/docs/examples/markdown/
     - lib/docs/examples/menubar/
     - lib/docs/examples/pagination/
     - lib/docs/examples/popover/

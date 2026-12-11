@@ -37,6 +37,7 @@ import 'package:una/src/theme/components/kbd.dart';
 import 'package:una/src/theme/components/layout.dart';
 import 'package:una/src/theme/components/list_section.dart';
 import 'package:una/src/theme/components/list_tile.dart';
+import 'package:una/src/theme/components/markdown.dart';
 import 'package:una/src/theme/components/menubar.dart';
 import 'package:una/src/theme/components/navigation_bar.dart';
 import 'package:una/src/theme/components/navigation_menu.dart';
@@ -184,6 +185,7 @@ abstract class BaseTheme {
     required this.chatBubbleTheme,
     required this.chatListTheme,
     required this.streamingTextTheme,
+    required this.markdownTheme,
     required this.swipeActionsTheme,
     required this.indicatorBadgeTheme,
     required this.iconTileTheme,
@@ -260,6 +262,9 @@ abstract class BaseTheme {
 
   /// The theme of `UnaStreamingText`.
   final UnaStreamingTextTheme streamingTextTheme;
+
+  /// The theme of `UnaMarkdown`.
+  final UnaMarkdownTheme markdownTheme;
 
   /// The theme of `UnaSwipeActions`.
   final UnaSwipeActionsTheme swipeActionsTheme;
@@ -763,6 +768,9 @@ abstract class UnaThemeVariant {
 
   /// Builds the [UnaStreamingTextTheme].
   UnaStreamingTextTheme streamingTextTheme();
+
+  /// Builds the [UnaMarkdownTheme].
+  UnaMarkdownTheme markdownTheme();
 
   /// Builds the [UnaSwipeActionsTheme].
   UnaSwipeActionsTheme swipeActionsTheme();

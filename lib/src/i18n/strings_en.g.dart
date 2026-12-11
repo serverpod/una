@@ -68,6 +68,7 @@ class UnaLocalizationsData with BaseTranslations<UnaLocale, UnaLocalizationsData
 	late final UnaLocalizationsData$sheet$en sheet = UnaLocalizationsData$sheet$en.internal(_root);
 	late final UnaLocalizationsData$resizable$en resizable = UnaLocalizationsData$resizable$en.internal(_root);
 	late final UnaLocalizationsData$chat$en chat = UnaLocalizationsData$chat$en.internal(_root);
+	late final UnaLocalizationsData$markdown$en markdown = UnaLocalizationsData$markdown$en.internal(_root);
 	late final UnaLocalizationsData$button$en button = UnaLocalizationsData$button$en.internal(_root);
 	late final UnaLocalizationsData$board$en board = UnaLocalizationsData$board$en.internal(_root);
 	late final UnaLocalizationsData$navigation$en navigation = UnaLocalizationsData$navigation$en.internal(_root);
@@ -797,6 +798,24 @@ class UnaLocalizationsData$chat$en {
 	String get jumpToLatest => 'Jump to latest';
 }
 
+// Path: markdown
+class UnaLocalizationsData$markdown$en {
+	UnaLocalizationsData$markdown$en.internal(this._root);
+
+	final UnaLocalizationsData _root; // ignore: unused_field
+
+	// Translations
+
+	/// en: 'Copy code'
+	String get copyCode => 'Copy code';
+
+	/// en: 'Copied'
+	String get copied => 'Copied';
+
+	/// en: 'Copy as Markdown'
+	String get copyAsMarkdown => 'Copy as Markdown';
+}
+
 // Path: button
 class UnaLocalizationsData$button$en {
 	UnaLocalizationsData$button$en.internal(this._root);
@@ -1052,6 +1071,9 @@ extension on UnaLocalizationsData {
 			'resizable.resizePanel' => 'Resize panel',
 			'chat.typing' => 'Typing',
 			'chat.jumpToLatest' => 'Jump to latest',
+			'markdown.copyCode' => 'Copy code',
+			'markdown.copied' => 'Copied',
+			'markdown.copyAsMarkdown' => 'Copy as Markdown',
 			'button.loading' => 'Loading',
 			'board.moveUp' => 'Move up',
 			'board.moveDown' => 'Move down',

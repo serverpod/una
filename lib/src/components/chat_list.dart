@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
+import 'package:motor/motor.dart' as motor;
+import 'package:turns/scroll.dart' as turns;
 import 'package:una/src/components/chat_bubble.dart';
 import 'package:una/src/components/icon_button.dart';
 import 'package:una/src/components/indicator_badge.dart';
@@ -69,7 +71,8 @@ class UnaChatListItem<T> {
 }
 
 /// Follows and steers a [UnaChatList] from outside it: whether the newest
-/// message is in view, how many arrived while it was not, and a way back.
+/// message is in view, how many arrived while it was not, and the way to
+/// any message, the newest or one far back.
 ///
 /// ```dart
 /// final chat = UnaChatListController();
@@ -100,13 +103,35 @@ class UnaChatListController {
   /// scrolled away from it. Back to zero when they return.
   ValueListenable<int> get unseenCount => _unseenCount;
 
-  /// Scrolls to the newest message. With [animate] false, or with reduced
-  /// motion, it jumps.
+  /// Scrolls to the newest message, and follows it from there. With
+  /// [animate] false, or with reduced motion, it jumps.
   ///
-  /// From far away the list first jumps to within a screen and a half of
-  /// the end, so the scroll is short however long the conversation is.
-  Future<void> scrollToEnd({bool animate = true}) =>
-      _state?._scrollToEnd(animate: animate) ?? Future<void>.value();
+  /// However far back the list is, the scroll is short: it skips most of
+  /// the way without building what it passes, and travels the last few
+  /// screens.
+  ///
+  /// Completes with whether it got there: false if it was interrupted, by
+  /// the reader's finger or another scroll.
+  Future<bool> scrollToEnd({bool animate = true}) =>
+      _state?._scrollToEnd(animate: animate) ?? Future<bool>.value(false);
+
+  /// Scrolls to the message whose `idOf` is [id], however far back, and
+  /// holds it there while what is around it changes.
+  ///
+  /// [alignment] is where it comes to rest between the list's padding:
+  /// 0 its top under the top edge, .5 in the middle, 1 its bottom on the
+  /// bottom edge. A message taller than the view shows its top. With
+  /// [animate] false, or with reduced motion, it jumps.
+  ///
+  /// The message has to be in `UnaChatList.messages`: one that is not yet
+  /// loaded has to be loaded first. Completes with whether it got there.
+  Future<bool> scrollTo(
+    Object id, {
+    double alignment = 0,
+    bool animate = true,
+  }) =>
+      _state?._scrollTo(id, alignment: alignment, animate: animate) ??
+      Future<bool>.value(false);
 
   /// Releases the listenables.
   void dispose() {
@@ -126,7 +151,8 @@ typedef UnaChatListJumpBuilder = Widget Function(
 );
 
 /// A conversation: a lazily built, scrolling list of messages that is
-/// anchored to its newest one, and that moves when it changes.
+/// anchored to its newest one, that moves when it changes, and that can go
+/// to any message in it, however long it is.
 ///
 /// The list is controlled — the parent owns [messages], oldest first — and
 /// generic over the message type; [idOf] gives each a stable identity and
@@ -156,14 +182,16 @@ typedef UnaChatListJumpBuilder = Widget Function(
 ///   it glide up rather than jump, while it fades in and grows out of the
 ///   corner its tail is in — [directionOf] says which — an incoming one
 ///   also travelling in from its side. Several added at once follow each
-///   other a moment apart. Older messages added at the *start* (a page of
-///   history) appear in place without moving what is in view.
+///   other a moment apart.
+/// * **Older messages added at the start** — a page of history, which
+///   [onStartReached] asks for as the reader nears the oldest — appear in
+///   place without moving what is in view, by a single pixel.
 /// * **A message removed** closes up the same way and is built, with
 ///   `UnaChatListItem.isLeaving` set, until it is gone.
 /// * **A message that changes height** — streaming text reaching a new
-///   line, an edit — moves its neighbours as its own box moves. A
-///   `UnaChatBubble` follows its content on a spring; wrap anything else that
-///   appears (a row of reactions) in a `SpringSize`.
+///   line, an edit, a picture loading — moves its neighbours as its own box
+///   moves. A `UnaChatBubble` follows its content on a spring; wrap anything
+///   else that appears (a row of reactions) in a `SpringSize`.
 ///
 /// And where it scrolls to:
 ///
@@ -171,9 +199,17 @@ typedef UnaChatListJumpBuilder = Widget Function(
 ///   `followDistance` of it, the list **follows**: new and growing content
 ///   pushes the rest up and the end stays in view, frame by frame.
 /// * Once they have scrolled back it **holds still** instead: whatever is
-///   added, removed or resized below keeps what they are reading exactly
-///   where it is. [UnaChatListController.unseenCount] counts what arrived, and
-///   a small button offers the way back (see [showJumpToLatest]).
+///   added, removed or resized keeps the message in the middle of the view
+///   where it is — what changes above it grows upwards, what changes below
+///   it downwards. [UnaChatListController.unseenCount] counts what arrived,
+///   and a small button offers the way back (see [showJumpToLatest]).
+/// * [UnaChatListController.scrollTo] goes to any message, however far
+///   back, without building the ones in between, and [initialId] opens the
+///   list on one.
+/// * With a [pinnedId] — the question just asked of an assistant — that
+///   message glides to the top of the view and stays there while the reply
+///   streams in below it, until the reply outgrows the view and the list
+///   follows its end again.
 ///
 /// Like a `ListView`, the list insets itself by what lies over it: under a
 /// `UnaScaffold` its newest message rests on the `footer` (a composer,
@@ -192,6 +228,7 @@ typedef UnaChatListJumpBuilder = Widget Function(
 /// See also:
 ///
 ///  * `UnaStreamingText`, for a message that arrives a piece at a time.
+///  * `UnaMarkdown`, for an assistant's reply, streamed or not.
 ///  * `UnaTypingIndicator`, which goes in a bubble while someone is typing.
 class UnaChatList<T> extends StatefulWidget {
   /// Creates a list of [messages].
@@ -205,7 +242,8 @@ class UnaChatList<T> extends StatefulWidget {
     this.header,
     this.footer,
     this.controller,
-    this.scrollController,
+    this.pinnedId,
+    this.initialId,
     this.padding,
     this.spacing,
     this.groupSpacing,
@@ -225,7 +263,7 @@ class UnaChatList<T> extends StatefulWidget {
 
   /// The identity of a message: what tells the list that a message in the
   /// next build is the same one, moved or changed. It must be unique in
-  /// [messages] and have a stable `==`.
+  /// [messages], cheap, and have a stable `==`.
   final Object Function(T message) idOf;
 
   /// Builds a message. Called lazily, for the messages near the viewport.
@@ -257,12 +295,26 @@ class UnaChatList<T> extends StatefulWidget {
   /// typing". It arrives and leaves like a message.
   final Widget? footer;
 
-  /// Reports whether the end is in view and scrolls back to it.
+  /// Reports whether the end is in view, and scrolls to it or to any
+  /// message.
   final UnaChatListController? controller;
 
-  /// The scroll controller. The list is reversed, as a chat is: offset
-  /// zero is the newest message.
-  final ScrollController? scrollController;
+  /// The id of the message to hold at the top of the view: the question
+  /// just asked of an assistant, while its reply streams in below it.
+  ///
+  /// When it changes to a message, that message glides to the top and the
+  /// rest of the view is kept for what comes after it, even while the
+  /// reply is shorter than the screen. Once the reply outgrows the view the
+  /// list follows its end, as it does without a pin; a scroll by the reader
+  /// lets go of the pin. Null pins nothing.
+  final Object? pinnedId;
+
+  /// The id of the message to open the list on, at the top of the view,
+  /// instead of the newest: a message linked to, the first unread one.
+  ///
+  /// Only read when the list is first built; it opens there without
+  /// building the messages before it.
+  final Object? initialId;
 
   /// The padding around the messages, inside the scroll view. Defaults to
   /// the theme's plus, at the top and the bottom, the `MediaQuery` padding:
@@ -286,9 +338,9 @@ class UnaChatList<T> extends StatefulWidget {
   /// See `ScrollView.keyboardDismissBehavior`.
   final ScrollViewKeyboardDismissBehavior? keyboardDismissBehavior;
 
-  /// Called when the reader comes near the oldest message, once for each
+  /// Called when the reader scrolls near the oldest message, once for each
   /// length of [messages]: the moment to load an earlier page and add it to
-  /// the start.
+  /// the start, where it appears without moving what is in view.
   final VoidCallback? onStartReached;
 
   /// Whether a button that scrolls back to the newest message appears while
@@ -329,20 +381,8 @@ class _Entry<T> {
 /// The slots that are not messages.
 enum _Slot { header, footer }
 
-/// What the list's state shares with its render sliver and its items.
+/// What the list's state shares with its items.
 class _ChatScope {
-  /// Whether the sliver keeps what is in view still when something below
-  /// it changes size, rather than letting it push the view up.
-  bool holdsStill = false;
-
-  /// Whether the list rests on its newest message.
-  bool following = true;
-
-  /// How far the view has been pushed from the end while it was held still
-  /// with a finger on it, although the list is following. Once the finger
-  /// lifts, that distance is not the reader having scrolled away.
-  double pushed = 0;
-
   /// The ids that are being added in this frame, and their place in line.
   final entering = <Object, int>{};
 
@@ -353,20 +393,38 @@ class _ChatScope {
   late void Function(Object id) onDisposed;
 }
 
+/// The springs the scroll engine moves on, made from una's.
+///
+/// Following the end is rigid — the newest line never lags behind the
+/// edge it rests on — and a scroll the list or the app starts rides the
+/// theme's smooth spring.
+({motor.Motion rigid, motor.Motion smooth}) _enginesMotions(Motion motion) {
+  final spring = motion.smooth;
+  return (
+    rigid: const motor.Motion.instant(),
+    smooth: spring.isInstant
+        ? const motor.Motion.instant()
+        : motor.Motion.customSpring(spring.description),
+  );
+}
+
 class _ChatListState<T> extends State<UnaChatList<T>> {
   final _scope = _ChatScope();
   final _entries = <_Entry<T>>[];
   final _present = <Object, int>{};
   final _position = <Object, int>{};
   final _showJump = ValueNotifier<bool>(false);
+  final _scroll = turns.TurnScrollController();
 
-  ScrollController? _ownScroll;
   UnaChatListController? _ownController;
 
-  bool _following = true;
+  bool _atEnd = true;
   bool _userScrolling = false;
-  bool _settling = false;
   int? _startReachedAt;
+
+  /// While a newly pinned message glides into place, the engine's own
+  /// scrolls ride the smooth spring; otherwise they are rigid.
+  bool _gliding = false;
 
   // The footer is kept while it leaves.
   Widget? _footer;
@@ -379,9 +437,6 @@ class _ChatListState<T> extends State<UnaChatList<T>> {
   /// sync, not a conversation, and reading it all out would drown the
   /// reader.
   static const _maxAnnounced = 3;
-
-  ScrollController get _scroll =>
-      widget.scrollController ?? (_ownScroll ??= ScrollController());
 
   UnaChatListController get _controller =>
       widget.controller ?? (_ownController ??= UnaChatListController());
@@ -398,6 +453,10 @@ class _ChatListState<T> extends State<UnaChatList<T>> {
     _index();
     _footer = widget.footer;
     _controller._state = this;
+    _scroll.isAwayFromBottom.addListener(_onAway);
+    _scroll.distanceFromBottom.addListener(_updateJump);
+    _scroll.isAutoScrolling.addListener(_onAutoScrolling);
+    _gliding = widget.pinnedId != null;
   }
 
   @override
@@ -406,12 +465,10 @@ class _ChatListState<T> extends State<UnaChatList<T>> {
     if (widget.controller != oldWidget.controller) {
       (oldWidget.controller ?? _ownController)?._state = null;
       _controller._state = this;
-      _notify(() => _controller._atEnd.value = _following);
+      _notify(() => _controller._atEnd.value = _atEnd);
     }
-    if (widget.scrollController != oldWidget.scrollController &&
-        widget.scrollController != null) {
-      _ownScroll?.dispose();
-      _ownScroll = null;
+    if (widget.pinnedId != oldWidget.pinnedId && widget.pinnedId != null) {
+      _glide();
     }
     _reconcile();
     _reconcileFooter();
@@ -421,7 +478,11 @@ class _ChatListState<T> extends State<UnaChatList<T>> {
   void dispose() {
     if (_controller._state == this) _controller._state = null;
     _ownController?.dispose();
-    _ownScroll?.dispose();
+    _scroll
+      ..isAwayFromBottom.removeListener(_onAway)
+      ..distanceFromBottom.removeListener(_updateJump)
+      ..isAutoScrolling.removeListener(_onAutoScrolling)
+      ..dispose();
     _showJump.dispose();
     super.dispose();
   }
@@ -526,7 +587,24 @@ class _ChatListState<T> extends State<UnaChatList<T>> {
       }
       _afterFrame(_scope.entering.clear);
     }
-    if (appended > 0 || arrived) _contentArrived(appended);
+    if (appended > 0 && _atEnd && !_userScrolling) {
+      // Within reach of the end, but not on it: what arrives brings the
+      // view back to it.
+      _afterFrame(() {
+        if (!_scroll.hasClients || _userScrolling) return;
+        final position = _scroll.position;
+        if (position.maxScrollExtent - position.pixels > .5 &&
+            !_scroll.isAutoScrolling.value) {
+          unawaited(_scrollToEnd(animate: true));
+        }
+      });
+    }
+    if (appended > 0 && !_atEnd) {
+      _afterFrame(() {
+        _controller._unseenCount.value += appended;
+        _updateJump();
+      });
+    }
     if (appended > 0 && (hadMessages || appended == 1)) {
       _announce(messages.sublist(messages.length - appended));
     }
@@ -625,120 +703,132 @@ class _ChatListState<T> extends State<UnaChatList<T>> {
     });
   }
 
-  /// New messages at the end: seen if the list is following, counted if
-  /// not.
-  void _contentArrived(int appended) {
-    if (_following) {
-      _afterFrame(_settleToEnd);
-    } else if (appended > 0) {
-      _afterFrame(() {
-        _controller._unseenCount.value += appended;
-        _updateJump();
-      });
-    }
+  /// A newly pinned message glides to its place; the engine is rigid
+  /// again once it is there (or, if it never had to move, two frames on).
+  void _glide() {
+    _gliding = true;
+    _afterFrame(() => _afterFrame(_onAutoScrolling));
+  }
+
+  void _onAutoScrolling() {
+    if (!_gliding || _scroll.isAutoScrolling.value) return;
+    _notify(() {
+      if (mounted && _gliding) setState(() => _gliding = false);
+    });
+  }
+
+  void _onAway() {
+    final atEnd = !_scroll.isAwayFromBottom.value;
+    if (atEnd == _atEnd) return;
+    _atEnd = atEnd;
+    _notify(() {
+      _controller._atEnd.value = _atEnd;
+      if (_atEnd) _controller._unseenCount.value = 0;
+      _updateJump();
+    });
+  }
+
+  void _updateJump() {
+    final position = _scroll.hasClients ? _scroll.position : null;
+    final extent = position?.viewportDimension ?? 0;
+    final distance = _scroll.distanceFromBottom.value;
+    // Further than a glance back, or with something new to see.
+    final show =
+        !_atEnd &&
+        !_scroll.isAutoScrolling.value &&
+        (_controller._unseenCount.value > 0 || distance > extent * .3);
+    _notify(() => _showJump.value = show);
   }
 
   bool _onScroll(ScrollNotification notification) {
-    if (notification.depth != 0) return false;
     if (notification is ScrollStartNotification) {
       _userScrolling = notification.dragDetails != null;
-    } else if (notification is ScrollEndNotification) {
-      _userScrolling = false;
-      _track(notification.metrics);
-      if (_following && notification.metrics.pixels > 0) {
-        // Let go within reach of the end: rest on it.
-        scheduleMicrotask(() {
-          if (mounted) _settleToEnd();
-        });
+      if (_userScrolling) {
+        _endAtDragStart = notification.metrics.maxScrollExtent;
       }
-      return false;
+    } else if (notification is ScrollEndNotification) {
+      if (_userScrolling) _settleToEnd(notification.metrics);
+      _userScrolling = false;
+      _endAtDragStart = null;
     }
-    _track(notification.metrics);
     return false;
   }
 
+  /// Where the end was when the reader's finger came down: what arrived
+  /// under the finger does not take them out of reach of it.
+  double? _endAtDragStart;
+
+  /// The engine lets the end drift by up to half a pixel before it moves
+  /// the offset after it (a correction costs a layout). Once the list
+  /// rests, the newest message rests exactly on the end.
   bool _onMetrics(ScrollMetricsNotification notification) {
-    if (notification.depth != 0) return false;
-    final pixels = notification.metrics.pixels;
-    final viewport = notification.metrics.viewportDimension;
-    _notify(() => _updateJump(pixels, viewport));
+    final metrics = notification.metrics;
+    final drift = metrics.maxScrollExtent - metrics.pixels;
+    if (_atEnd &&
+        !_userScrolling &&
+        drift > precisionErrorTolerance &&
+        drift <= .5 &&
+        !_scroll.isAutoScrolling.value) {
+      _afterFrame(() {
+        if (_userScrolling || !_scroll.hasClients) return;
+        final position = _scroll.position;
+        final drift = position.maxScrollExtent - position.pixels;
+        if (drift > precisionErrorTolerance && drift <= .5) {
+          unawaited(_scroll.scrollToBottom(animate: false));
+        }
+      });
+    }
     return false;
   }
 
-  void _track(ScrollMetrics metrics) {
-    final theme = UnaTheme.of(context).chatListTheme;
-    final following =
-        metrics.pixels - _scope.pushed <= (theme.followDistance ?? 48);
-    _scope
-      ..following = following
-      ..holdsStill = !following || _userScrolling;
-    if (!following || metrics.pixels <= 0) _scope.pushed = 0;
-    if (following != _following) {
-      _following = following;
-      _notify(() {
-        _controller._atEnd.value = _following;
-        if (_following) _controller._unseenCount.value = 0;
-        _updateJump();
-      });
-    } else {
-      final pixels = metrics.pixels;
-      final viewport = metrics.viewportDimension;
-      _notify(() => _updateJump(pixels, viewport));
-    }
-
+  bool _onTurnScroll(turns.TurnScrollNotification notification) {
     final onStartReached = widget.onStartReached;
     if (onStartReached != null &&
-        metrics.extentAfter < metrics.viewportDimension / 2 &&
+        !notification.isProgrammatic &&
+        notification.leadingExtent <
+            notification.metrics.viewportDimension / 2 &&
         _startReachedAt != widget.messages.length) {
       _startReachedAt = widget.messages.length;
-      onStartReached();
+      _notify(onStartReached);
     }
+    return false;
   }
 
-  void _updateJump([double? pixels, double? viewport]) {
-    final position = _scroll.hasClients ? _scroll.position : null;
-    final offset = pixels ?? position?.pixels ?? 0;
-    final extent = viewport ?? position?.viewportDimension ?? 0;
-    // Further than a glance back, or with something new to see.
-    _showJump.value =
-        !_following &&
-        (_controller._unseenCount.value > 0 || offset > extent * .3);
-  }
-
-  /// Brings a list that is following, but not quite at its end, to rest
-  /// on it.
-  void _settleToEnd() {
-    if (!_scroll.hasClients || _settling || _userScrolling) return;
-    final position = _scroll.position;
-    if (position.pixels <= 0) return;
-    final spring = Motion.of(context).smooth;
-    if (spring.isInstant) {
-      position.jumpTo(0);
-      return;
-    }
-    _settling = true;
-    position
-        .animateTo(0, duration: spring.settleDuration, curve: spring.curve)
-        .whenComplete(() {
-          _settling = false;
-          _scope.pushed = 0;
-        });
-  }
-
-  Future<void> _scrollToEnd({required bool animate}) async {
+  /// The reader let go within reach of the end — of where it was when
+  /// they put their finger down — so rest on it, and follow it from there.
+  void _settleToEnd(ScrollMetrics metrics) {
     if (!_scroll.hasClients) return;
-    final position = _scroll.position;
-    final spring = Motion.of(context).smooth;
-    if (!animate || spring.isInstant) {
-      position.jumpTo(0);
-      return;
+    final reach = UnaTheme.of(context).chatListTheme.followDistance ?? 48;
+    final end = _endAtDragStart ?? metrics.maxScrollExtent;
+    if (end - metrics.pixels > reach) return;
+    if (metrics.maxScrollExtent - metrics.pixels < .5) return;
+    scheduleMicrotask(() {
+      if (mounted && !_userScrolling) unawaited(_scrollToEnd(animate: true));
+    });
+  }
+
+  Future<bool> _scrollToEnd({required bool animate}) {
+    if (!_scroll.hasClients) return Future<bool>.value(false);
+    return _scroll.scrollToBottom(
+      animate: animate,
+      motion: _enginesMotions(Motion.of(context)).smooth,
+    );
+  }
+
+  Future<bool> _scrollTo(
+    Object id, {
+    required double alignment,
+    required bool animate,
+  }) {
+    if (!_scroll.hasClients || !_present.containsKey(id)) {
+      return Future<bool>.value(false);
     }
-    final near = position.viewportDimension * 1.5;
-    if (position.pixels > near) position.jumpTo(near);
-    _settling = true;
-    await position
-        .animateTo(0, duration: spring.settleDuration, curve: spring.curve)
-        .whenComplete(() => _settling = false);
+    return _scroll.scrollTo(
+      id,
+      alignment: alignment,
+      animate: animate,
+      motion: _enginesMotions(Motion.of(context)).smooth,
+    );
   }
 
   UnaChatListItem<T> _describe(int entryIndex) {
@@ -804,6 +894,8 @@ class _ChatListState<T> extends State<UnaChatList<T>> {
     final message = widget.itemBuilder(context, item);
     final direction = widget.directionOf?.call(item.message);
 
+    // The gap goes inside the item, so that it opens and closes with it:
+    // the engine's own spacing would stay behind when a message has left.
     var content = message;
     if (separator != null || !first || widget.header != null) {
       content = Column(
@@ -829,113 +921,116 @@ class _ChatListState<T> extends State<UnaChatList<T>> {
     );
   }
 
-  int get _childCount =>
-      _entries.length +
-      (_footer == null ? 0 : 1) +
-      (widget.header == null ? 0 : 1);
+  Widget _buildFooter(BuildContext context, Widget footer) {
+    final theme = UnaTheme.of(context).chatListTheme;
+    return _ChatListTransition(
+      key: const ValueKey<Object>(_Slot.footer),
+      id: _Slot.footer,
+      scope: _scope,
+      leaving: _footerLeaving,
+      newest: true,
+      direction: UnaChatBubbleDirection.incoming,
+      child: Padding(
+        padding: EdgeInsets.only(
+          top: _entries.isEmpty && widget.header == null
+              ? 0
+              : widget.spacing ?? theme.spacing ?? 12,
+        ),
+        child: footer,
+      ),
+    );
+  }
 
-  /// The sliver is reversed: its first child is the newest thing.
-  Widget? _buildChild(BuildContext context, int index) {
+  bool get _hasHeader => widget.header != null;
+
+  int get _itemCount =>
+      (_hasHeader ? 1 : 0) + _entries.length + (_footer == null ? 0 : 1);
+
+  /// The engine's items, oldest first: the header, the messages (with
+  /// those leaving), the footer.
+  Object _itemId(int index) {
     var i = index;
-    final footer = _footer;
-    if (footer != null) {
-      if (i == 0) {
-        final theme = UnaTheme.of(context).chatListTheme;
-        return _ChatListTransition(
-          key: const ValueKey<Object>(_Slot.footer),
-          id: _Slot.footer,
-          scope: _scope,
-          leaving: _footerLeaving,
-          newest: true,
-          direction: UnaChatBubbleDirection.incoming,
-          child: Padding(
-            padding: EdgeInsets.only(
-              top: _entries.isEmpty && widget.header == null
-                  ? 0
-                  : widget.spacing ?? theme.spacing ?? 12,
-            ),
-            child: footer,
-          ),
-        );
-      }
+    if (_hasHeader) {
+      if (i == 0) return _Slot.header;
       i--;
     }
-    if (i < _entries.length) {
-      return _buildEntry(context, _entries.length - 1 - i);
-    }
-    if (i == _entries.length && widget.header != null) {
-      return KeyedSubtree(
+    if (i < _entries.length) return _entries[i].id;
+    return _Slot.footer;
+  }
+
+  Widget _buildItem(BuildContext context, int index) {
+    var i = index;
+    Widget child;
+    if (_hasHeader && i == 0) {
+      child = KeyedSubtree(
         key: const ValueKey<Object>(_Slot.header),
         child: widget.header!,
       );
+    } else {
+      if (_hasHeader) i--;
+      child = i < _entries.length
+          ? _buildEntry(context, i)
+          : _buildFooter(context, _footer!);
     }
-    return null;
-  }
-
-  int? _findChild(Key key) {
-    if (key is! ValueKey<Object>) return null;
-    final id = key.value;
-    final offset = _footer == null ? 0 : 1;
-    if (id == _Slot.footer) return _footer == null ? null : 0;
-    if (id == _Slot.header) {
-      return widget.header == null ? null : offset + _entries.length;
+    // What lies over the list's ends is the list's padding, as a
+    // `BoxScrollView` takes it, and not handed on to the messages.
+    if (widget.padding == null) {
+      child = MediaQuery.removePadding(
+        context: context,
+        removeTop: true,
+        removeBottom: true,
+        child: child,
+      );
     }
-    final index = _position[id];
-    return index == null ? null : offset + _entries.length - 1 - index;
+    return child;
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = UnaTheme.of(context).chatListTheme;
     final direction = Directionality.of(context);
-    // What lies over the list's ends, as a `BoxScrollView` takes it: spent
-    // on the list's own padding, and not handed on to the messages.
-    final media = MediaQuery.maybeOf(context);
-    final insets = widget.padding == null && media != null
-        ? media.padding.copyWith(left: 0, right: 0)
-        : EdgeInsets.zero;
+    final motions = _enginesMotions(Motion.of(context));
+    final own = widget.padding == null;
     final padding =
         (widget.padding ?? theme.padding ?? const EdgeInsets.all(12)).resolve(
           direction,
-        ) +
-        insets;
+        );
+    // What the engine adds by itself, for the button to clear it too.
+    final bottomInset = own
+        ? MediaQuery.maybePaddingOf(context)?.bottom ?? 0
+        : 0.0;
 
-    Widget sliver = _ChatSliverList(
-      scope: _scope,
-      alignToTop: widget.alignment == UnaChatListAlignment.top,
-      surroundingExtent: padding.vertical,
-      delegate: SliverChildBuilderDelegate(
-        _buildChild,
-        childCount: _childCount,
-        findChildIndexCallback: _findChild,
-      ),
-    );
-    // The same wrapper whether or not there is anything to take off.
-    if (media != null) {
-      sliver = MediaQuery(
-        data: widget.padding == null
-            ? media.copyWith(padding: media.padding.copyWith(top: 0, bottom: 0))
-            : media,
-        child: sliver,
-      );
-    }
-
-    Widget list = CustomScrollView(
+    Widget list = turns.TurnScrollView<Object>(
       controller: _scroll,
-      reverse: true,
+      itemCount: _itemCount,
+      itemId: _itemId,
+      itemBuilder: _buildItem,
+      pinnedId: widget.pinnedId,
+      initialItemId: widget.initialId,
+      padding: padding,
+      applyTopPadding: own,
+      applyBottomPadding: own,
+      itemSpacing: 0,
+      jumpThreshold: theme.followDistance ?? 48,
+      autoScrollMotion: _gliding ? motions.smooth : motions.rigid,
+      followBottom: true,
+      shiftWithBottomEdge: true,
       physics: widget.physics,
       keyboardDismissBehavior: widget.keyboardDismissBehavior,
-      slivers: [
-        SliverPadding(padding: padding, sliver: sliver),
-      ],
+      tailSliver: const _LayoutProbe(),
     );
-    list = NotificationListener<ScrollNotification>(
-      onNotification: _onScroll,
-      // Holding the view still moves the offset without a scroll; the
-      // button has to hear of that too.
-      child: NotificationListener<ScrollMetricsNotification>(
-        onNotification: _onMetrics,
-        child: list,
+    list = _RestOnBottom(
+      enabled: widget.alignment == UnaChatListAlignment.bottom,
+      child: list,
+    );
+    list = NotificationListener<ScrollMetricsNotification>(
+      onNotification: _onMetrics,
+      child: NotificationListener<ScrollNotification>(
+        onNotification: _onScroll,
+        child: NotificationListener<turns.TurnScrollNotification>(
+          onNotification: _onTurnScroll,
+          child: list,
+        ),
       ),
     );
     if (!widget.showJumpToLatest) return list;
@@ -949,7 +1044,8 @@ class _ChatListState<T> extends State<UnaChatList<T>> {
         Positioned(
           left: padding.left,
           right: padding.right,
-          bottom: padding.bottom + (theme.jumpToLatestMargin ?? 8),
+          bottom:
+              padding.bottom + bottomInset + (theme.jumpToLatestMargin ?? 8),
           child: Center(
             child: ValueListenableBuilder<bool>(
               valueListenable: _showJump,
@@ -1175,192 +1271,141 @@ class _ChatListTransitionState extends State<_ChatListTransition>
   }
 }
 
-class _ChatSliverList extends SliverMultiBoxAdaptorWidget {
-  const _ChatSliverList({
-    required super.delegate,
-    required this.scope,
-    required this.alignToTop,
-    required this.surroundingExtent,
-  });
+/// Rests a conversation shorter than its viewport against the bottom.
+///
+/// The engine lays a list that does not fill its viewport out from the
+/// top. This paints, hit-tests and reports the whole view lower by what
+/// the list leaves empty, which it measures from the viewport's slivers
+/// when it paints: every one of them is laid out when the list is that
+/// short. A list that scrolls is drawn where it is.
+///
+/// The viewport is a relayout and a repaint boundary, so a message that
+/// grows lays out and paints the viewport alone; the [_LayoutProbe] at the
+/// end of the list, laid out with it every time, asks this to paint again.
+class _RestOnBottom extends SingleChildRenderObjectWidget {
+  const _RestOnBottom({required this.enabled, required super.child});
 
-  final _ChatScope scope;
-  final bool alignToTop;
-
-  /// The padding before and after the sliver, which is not the sliver's
-  /// to fill.
-  final double surroundingExtent;
-
-  @override
-  SliverMultiBoxAdaptorElement createElement() =>
-      SliverMultiBoxAdaptorElement(this, replaceMovedChildren: true);
+  final bool enabled;
 
   @override
-  _RenderChatSliverList createRenderObject(BuildContext context) =>
-      _RenderChatSliverList(
-        childManager: context as SliverMultiBoxAdaptorElement,
-        scope: scope,
-        alignToTop: alignToTop,
-        surroundingExtent: surroundingExtent,
-      );
+  _RenderRestOnBottom createRenderObject(BuildContext context) =>
+      _RenderRestOnBottom(enabled: enabled);
 
   @override
   void updateRenderObject(
     BuildContext context,
-    _RenderChatSliverList renderObject,
+    _RenderRestOnBottom renderObject,
   ) {
-    renderObject
-      ..scope = scope
-      ..alignToTop = alignToTop
-      ..surroundingExtent = surroundingExtent;
+    renderObject.enabled = enabled;
   }
 }
 
-/// A sliver list for a reversed viewport that does two things a plain one
-/// does not.
-///
-/// **It can hold the view still.** In a reversed list everything is
-/// measured from the newest message, so a message arriving or growing
-/// below what the reader is looking at would push it up the screen. While
-/// the scope says to hold still, the list remembers where the topmost
-/// child in view is and, when a layout moves it, asks the viewport to
-/// correct the scroll offset by the same amount — within the same layout,
-/// so no frame shows the jump. It is what browsers call scroll anchoring.
-///
-/// **It can rest a short conversation against the top.** A reversed list
-/// that does not fill its viewport sits at the bottom. With [alignToTop]
-/// the sliver claims the rest of the viewport and paints its children that
-/// much higher.
-class _RenderChatSliverList extends RenderSliverList {
-  _RenderChatSliverList({
-    required super.childManager,
-    required this.scope,
-    required bool alignToTop,
-    required double surroundingExtent,
-  }) : _alignToTop = alignToTop,
-       _surroundingExtent = surroundingExtent;
+class _RenderRestOnBottom extends RenderProxyBox {
+  _RenderRestOnBottom({required bool enabled}) : _enabled = enabled;
 
-  _ChatScope scope;
-
-  bool get alignToTop => _alignToTop;
-  bool _alignToTop;
-  set alignToTop(bool value) {
-    if (value == _alignToTop) return;
-    _alignToTop = value;
-    markNeedsLayout();
+  bool get enabled => _enabled;
+  bool _enabled;
+  set enabled(bool value) {
+    if (value == _enabled) return;
+    _enabled = value;
+    markNeedsPaint();
   }
 
-  double get surroundingExtent => _surroundingExtent;
-  double _surroundingExtent;
-  set surroundingExtent(double value) {
-    if (value == _surroundingExtent) return;
-    _surroundingExtent = value;
-    markNeedsLayout();
+  /// How far down the view was last drawn.
+  double _shift = 0;
+
+  RenderViewport? _viewport;
+
+  RenderViewport? _findViewport() {
+    final cached = _viewport;
+    if (cached != null && cached.attached && _isAbove(cached)) return cached;
+    RenderViewport? found;
+    void visit(RenderObject object) {
+      if (found != null) return;
+      if (object is RenderViewport && object.offset is ScrollPosition) {
+        found = object;
+        return;
+      }
+      object.visitChildren(visit);
+    }
+
+    if (child != null) visit(child!);
+    return _viewport = found;
   }
 
-  RenderBox? _anchor;
-  double _anchorEdge = 0;
+  bool _isAbove(RenderObject object) {
+    var node = object.parent;
+    while (node != null) {
+      if (identical(node, this)) return true;
+      node = node.parent;
+    }
+    return false;
+  }
 
-  /// How far above their place the children are painted, to rest a short
-  /// list against the top.
-  double _lift = 0;
-
-  bool _isLaidOutChild(RenderBox child) {
-    if (child.parent != this) return false;
-    final data = child.parentData! as SliverMultiBoxAdaptorParentData;
-    return !data.keptAlive && data.layoutOffset != null;
+  double _measure() {
+    if (!_enabled) return 0;
+    final viewport = _findViewport();
+    if (viewport == null) return 0;
+    final position = viewport.offset as ScrollPosition;
+    if (!position.hasContentDimensions ||
+        !position.hasViewportDimension ||
+        position.maxScrollExtent - position.minScrollExtent >
+            precisionErrorTolerance) {
+      return 0;
+    }
+    var extent = 0.0;
+    var sliver = viewport.firstChild;
+    while (sliver != null) {
+      extent += sliver.geometry?.scrollExtent ?? 0;
+      sliver = viewport.childAfter(sliver);
+    }
+    return math.max(0, position.viewportDimension - extent);
   }
 
   @override
-  void performLayout() {
-    final constraints = this.constraints;
-    super.performLayout();
-    if (!scope.holdsStill &&
-        constraints.scrollOffset < precisionErrorTolerance) {
-      // A lazy list only guesses how tall the children it has not built
-      // are, and when it reaches its first child and finds the guess was
-      // wrong it moves the scroll offset rather than what is on screen.
-      // At the end of a chat that is backwards: the newest message belongs
-      // at the edge. So the correction is not passed on; the list is laid
-      // out again, one more child at a time, until it starts at its start.
-      var passes = 0;
-      while (geometry!.scrollOffsetCorrection != null && passes++ < 100) {
-        super.performLayout();
-      }
-    }
-    final laidOut = geometry!;
-    // The list itself asked for a correction and will be laid out again,
-    // with its children somewhere else: the edge remembered is no use.
-    if (laidOut.scrollOffsetCorrection != null) {
-      _anchor = null;
-      return;
-    }
+  void paint(PaintingContext context, Offset offset) {
+    _shift = _measure();
+    if (child != null) context.paintChild(child!, offset.translate(0, _shift));
+  }
 
-    final anchor = _anchor;
-    if (scope.holdsStill && anchor != null && _isLaidOutChild(anchor)) {
-      final edge = _edgeOf(anchor);
-      // Never past the newest message.
-      final delta = math.max(edge - _anchorEdge, -constraints.scrollOffset);
-      _anchorEdge = edge;
-      if (delta.abs() > precisionErrorTolerance) {
-        if (scope.following) scope.pushed += delta;
-        geometry = SliverGeometry(scrollOffsetCorrection: delta);
-        return;
-      }
-    }
-    _pickAnchor();
-
-    _lift = 0;
-    if (!_alignToTop || firstChild == null) return;
-    final count = childManager.childCount;
-    final whole =
-        indexOf(firstChild!) == 0 &&
-        indexOf(lastChild!) == count - 1 &&
-        constraints.scrollOffset == 0;
-    final room = constraints.viewportMainAxisExtent - _surroundingExtent;
-    if (!whole || laidOut.scrollExtent >= room) return;
-    _lift = room - laidOut.scrollExtent;
-    geometry = SliverGeometry(
-      scrollExtent: room,
-      paintExtent: math.min(room, constraints.remainingPaintExtent),
-      maxPaintExtent: room,
-      cacheExtent: math.min(room, constraints.remainingCacheExtent),
-      hasVisualOverflow: laidOut.hasVisualOverflow,
+  @override
+  bool hitTestChildren(BoxHitTestResult result, {required Offset position}) {
+    final child = this.child;
+    if (child == null) return false;
+    return result.addWithPaintOffset(
+      offset: Offset(0, _shift),
+      position: position,
+      hitTest: (result, transformed) =>
+          child.hitTest(result, position: transformed),
     );
   }
 
-  /// The edge of [child] that is taken to stay where it is when the child
-  /// itself changes height.
-  ///
-  /// A message gains and loses things at its top — the gap to the one
-  /// before it, a date — so it is its bottom that is held. The newest is
-  /// the exception: a reply that is still arriving grows at its end, and
-  /// it is its top the reader is looking at.
-  double _edgeOf(RenderBox child) {
-    final offset = childScrollOffset(child)!;
-    return _anchorIsNewest ? offset + paintExtentOf(child) : offset;
+  @override
+  void applyPaintTransform(RenderBox child, Matrix4 transform) {
+    transform.translateByDouble(0, _shift, 0, 1);
   }
+}
 
-  bool _anchorIsNewest = false;
-
-  /// The topmost child in view: the last one that starts before the far
-  /// edge of the viewport.
-  void _pickAnchor() {
-    _anchor = null;
-    final end = constraints.scrollOffset + constraints.remainingPaintExtent;
-    var child = lastChild;
-    while (child != null) {
-      final offset = childScrollOffset(child);
-      if (offset != null && offset < end) {
-        _anchor = child;
-        _anchorIsNewest = indexOf(child) == 0;
-        _anchorEdge = _edgeOf(child);
-        return;
-      }
-      child = childBefore(child);
-    }
-  }
+/// An empty sliver at the end of the list that tells the
+/// [_RenderRestOnBottom] above it when the list has been laid out again.
+class _LayoutProbe extends LeafRenderObjectWidget {
+  const _LayoutProbe();
 
   @override
-  double childMainAxisPosition(RenderBox child) =>
-      super.childMainAxisPosition(child) + _lift;
+  _RenderLayoutProbe createRenderObject(BuildContext context) =>
+      _RenderLayoutProbe();
+}
+
+class _RenderLayoutProbe extends RenderSliver {
+  @override
+  void performLayout() {
+    geometry = SliverGeometry.zero;
+    var node = parent;
+    while (node != null && node is! _RenderRestOnBottom) {
+      node = node.parent;
+    }
+    if (node case final _RenderRestOnBottom rest when rest.enabled) {
+      rest.markNeedsPaint();
+    }
+  }
 }

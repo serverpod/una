@@ -1,5 +1,40 @@
 ## Unreleased
 
+### Added
+
+- **`UnaMarkdown`, for an assistant's replies.** GitHub-flavoured Markdown
+  (headings, lists and task lists, fenced code, tables, quotes and
+  alerts, links, images, footnotes, `<details>`, inline maths) in the app
+  theme and the ambient text style, so inside a `UnaChatBubble` it writes
+  in the bubble's ink. It shows a reply while it streams in
+  (`streaming: true`): only the last block is parsed again, and what is
+  unfinished at the end (a `**` waiting for its pair, half a link) is held
+  back rather than shown raw. It can be selected and copied as text or as
+  Markdown from una's selection toolbar or menu, and a code block has a
+  button that copies it. `UnaMarkdownSelectionArea` selects across
+  several; `UnaMarkdownTheme` (`UnaThemeData.markdownTheme`) styles it;
+  `onLinkTap`, `codeHighlighter` and `imageBuilder` plug in the rest. It
+  is built on `markdown_kit`, which is not part of una's API.
+- **`UnaChatList` goes to any message and pins a question.**
+  `UnaChatListController.scrollTo(id, alignment:)` reaches a message
+  however far back without building the ones between, `initialId` opens
+  the list on one, and `pinnedId` holds the question just asked at the
+  top of the view while its answer streams in below it, until the answer
+  outgrows the view and the list follows its end.
+
+### Changed
+
+- **`UnaChatList` scrolls on `turns`.** Its scroll view is `turns`'
+  `TurnScrollView` (behind una's own API: no type of it is exported),
+  laid out oldest first rather than as a reversed list. What it did, it
+  still does: it follows the end within `followDistance`, holds the view
+  still once the reader has scrolled away, adds history at the start
+  without moving the view, and animates what arrives, leaves or grows.
+  `scrollController` is gone: the list's position is the controller's
+  (`atEnd`, `unseenCount`, `scrollToEnd`, `scrollTo`). `scrollToEnd` now
+  completes with whether it got there. A message that is scrolled to
+  keeps the gap above it, which is part of it.
+
 ### Fixed
 
 - **Even icons on macOS.** Phosphor's fonts wind the contours of many

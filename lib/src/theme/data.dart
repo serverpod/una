@@ -40,6 +40,7 @@ import 'package:una/src/theme/components/kbd.dart';
 import 'package:una/src/theme/components/layout.dart';
 import 'package:una/src/theme/components/list_section.dart';
 import 'package:una/src/theme/components/list_tile.dart';
+import 'package:una/src/theme/components/markdown.dart';
 import 'package:una/src/theme/components/menubar.dart';
 import 'package:una/src/theme/components/navigation_bar.dart';
 import 'package:una/src/theme/components/navigation_menu.dart';
@@ -183,6 +184,7 @@ class UnaThemeData extends BaseTheme with _$UnaThemeData {
     UnaChatBubbleTheme? chatBubbleTheme,
     UnaChatListTheme? chatListTheme,
     UnaStreamingTextTheme? streamingTextTheme,
+    UnaMarkdownTheme? markdownTheme,
     UnaSwipeActionsTheme? swipeActionsTheme,
     UnaIndicatorBadgeTheme? indicatorBadgeTheme,
     UnaIconTileTheme? iconTileTheme,
@@ -478,6 +480,7 @@ class UnaThemeData extends BaseTheme with _$UnaThemeData {
         chatBubbleTheme: chatBubbleTheme,
         chatListTheme: chatListTheme,
         streamingTextTheme: streamingTextTheme,
+        markdownTheme: markdownTheme,
         swipeActionsTheme: swipeActionsTheme,
         indicatorBadgeTheme: indicatorBadgeTheme,
         iconTileTheme: iconTileTheme,
@@ -668,6 +671,7 @@ class UnaThemeData extends BaseTheme with _$UnaThemeData {
       streamingTextTheme: effectiveVariant.streamingTextTheme().merge(
         streamingTextTheme,
       ),
+      markdownTheme: effectiveVariant.markdownTheme().merge(markdownTheme),
       swipeActionsTheme: effectiveVariant.swipeActionsTheme().merge(
         swipeActionsTheme,
       ),
@@ -782,6 +786,7 @@ class UnaThemeData extends BaseTheme with _$UnaThemeData {
     required super.chatBubbleTheme,
     required super.chatListTheme,
     required super.streamingTextTheme,
+    required super.markdownTheme,
     required super.swipeActionsTheme,
     required super.indicatorBadgeTheme,
     required super.iconTileTheme,
@@ -881,6 +886,7 @@ class UnaThemeData extends BaseTheme with _$UnaThemeData {
     UnaChatBubbleTheme? chatBubbleTheme,
     UnaChatListTheme? chatListTheme,
     UnaStreamingTextTheme? streamingTextTheme,
+    UnaMarkdownTheme? markdownTheme,
     UnaSwipeActionsTheme? swipeActionsTheme,
     UnaIndicatorBadgeTheme? indicatorBadgeTheme,
     UnaIconTileTheme? iconTileTheme,
@@ -991,6 +997,7 @@ class UnaThemeData extends BaseTheme with _$UnaThemeData {
       chatBubbleTheme: chatBubbleTheme ?? i.chatBubbleTheme,
       chatListTheme: chatListTheme ?? i.chatListTheme,
       streamingTextTheme: streamingTextTheme ?? i.streamingTextTheme,
+      markdownTheme: markdownTheme ?? i.markdownTheme,
       swipeActionsTheme: swipeActionsTheme ?? i.swipeActionsTheme,
       indicatorBadgeTheme: indicatorBadgeTheme ?? i.indicatorBadgeTheme,
       iconTileTheme: iconTileTheme ?? i.iconTileTheme,
@@ -1202,6 +1209,7 @@ final class _ThemeInputs {
     this.chatBubbleTheme,
     this.chatListTheme,
     this.streamingTextTheme,
+    this.markdownTheme,
     this.swipeActionsTheme,
     this.indicatorBadgeTheme,
     this.iconTileTheme,
@@ -1307,6 +1315,7 @@ final class _ThemeInputs {
   final UnaChatBubbleTheme? chatBubbleTheme;
   final UnaChatListTheme? chatListTheme;
   final UnaStreamingTextTheme? streamingTextTheme;
+  final UnaMarkdownTheme? markdownTheme;
   final UnaSwipeActionsTheme? swipeActionsTheme;
   final UnaIndicatorBadgeTheme? indicatorBadgeTheme;
   final UnaIconTileTheme? iconTileTheme;

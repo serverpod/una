@@ -37,9 +37,22 @@ dependencies:
   # those files import from the package's `src/`, so the upper bound is the
   # last minor version they were checked against, not the next major.
   liquid_glass_widgets: ">=1.21.0 <1.25.0"
+  # UnaMarkdown's parser, streaming hold-back and selection. Only
+  # lib/src/components/markdown.dart imports it: see CLAUDE.md, "Markdown".
+  # Held to the minor version whose handle offsets una's handle is drawn
+  # against.
+  markdown_kit: ">=1.0.2 <1.1.0"
+  # Only for the springs handed to turns (motor's `Motion`, imported with a
+  # prefix: una has a `Motion` of its own).
+  motor: ^2.0.0
   slang: ^4.19.0
   slang_flutter: ^4.19.0
   theme_extensions_builder_annotation: ^7.1.0
+  # UnaChatList's scroll engine. Only lib/src/components/chat_list.dart
+  # imports it, and no type of it is public: see CLAUDE.md, "The chat list
+  # and streaming text".
+  # Pre-1.0, so held to the minor version it was checked against.
+  turns: ">=0.1.1 <0.2.0"
   # Re-exported in part: UnaTableCell extends TableViewCell.
   two_dimensional_scrollables: ^0.5.3
   web: ^1.1.1

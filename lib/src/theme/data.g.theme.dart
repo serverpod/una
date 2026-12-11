@@ -88,6 +88,7 @@ mixin _$UnaThemeData {
         b.streamingTextTheme,
         t,
       )!,
+      markdownTheme: t < 0.5 ? a.markdownTheme : b.markdownTheme,
       swipeActionsTheme: UnaSwipeActionsTheme.lerp(
         a.swipeActionsTheme,
         b.swipeActionsTheme,
@@ -369,6 +370,7 @@ mixin _$UnaThemeData {
     UnaChatBubbleTheme? chatBubbleTheme,
     UnaChatListTheme? chatListTheme,
     UnaStreamingTextTheme? streamingTextTheme,
+    UnaMarkdownTheme? markdownTheme,
     UnaSwipeActionsTheme? swipeActionsTheme,
     UnaIndicatorBadgeTheme? indicatorBadgeTheme,
     UnaIconTileTheme? iconTileTheme,
@@ -470,6 +472,7 @@ mixin _$UnaThemeData {
       chatBubbleTheme: chatBubbleTheme ?? _this.chatBubbleTheme,
       chatListTheme: chatListTheme ?? _this.chatListTheme,
       streamingTextTheme: streamingTextTheme ?? _this.streamingTextTheme,
+      markdownTheme: markdownTheme ?? _this.markdownTheme,
       swipeActionsTheme: swipeActionsTheme ?? _this.swipeActionsTheme,
       indicatorBadgeTheme: indicatorBadgeTheme ?? _this.indicatorBadgeTheme,
       iconTileTheme: iconTileTheme ?? _this.iconTileTheme,
@@ -598,6 +601,7 @@ mixin _$UnaThemeData {
       streamingTextTheme: _this.streamingTextTheme.merge(
         other.streamingTextTheme,
       ),
+      markdownTheme: _this.markdownTheme.merge(other.markdownTheme),
       swipeActionsTheme: _this.swipeActionsTheme.merge(other.swipeActionsTheme),
       indicatorBadgeTheme: _this.indicatorBadgeTheme.merge(
         other.indicatorBadgeTheme,
@@ -735,6 +739,7 @@ mixin _$UnaThemeData {
         _other.chatBubbleTheme == _this.chatBubbleTheme &&
         _other.chatListTheme == _this.chatListTheme &&
         _other.streamingTextTheme == _this.streamingTextTheme &&
+        _other.markdownTheme == _this.markdownTheme &&
         _other.swipeActionsTheme == _this.swipeActionsTheme &&
         _other.indicatorBadgeTheme == _this.indicatorBadgeTheme &&
         _other.iconTileTheme == _this.iconTileTheme &&
@@ -838,6 +843,7 @@ mixin _$UnaThemeData {
       _this.chatBubbleTheme,
       _this.chatListTheme,
       _this.streamingTextTheme,
+      _this.markdownTheme,
       _this.swipeActionsTheme,
       _this.indicatorBadgeTheme,
       _this.iconTileTheme,

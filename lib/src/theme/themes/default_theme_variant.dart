@@ -44,6 +44,7 @@ import 'package:una/src/theme/components/kbd.dart';
 import 'package:una/src/theme/components/layout.dart';
 import 'package:una/src/theme/components/list_section.dart';
 import 'package:una/src/theme/components/list_tile.dart';
+import 'package:una/src/theme/components/markdown.dart';
 import 'package:una/src/theme/components/menubar.dart';
 import 'package:una/src/theme/components/navigation_bar.dart';
 import 'package:una/src/theme/components/navigation_menu.dart';
@@ -2366,6 +2367,19 @@ class DefaultThemeVariant extends UnaThemeVariant {
           ? const Color(0x52000000)
           : const Color(0x1f000000),
       edgeShadowWidth: scaled(10),
+    );
+  }
+
+  @override
+  UnaMarkdownTheme markdownTheme() {
+    return UnaMarkdownTheme(
+      codeBlockPadding: EdgeInsets.symmetric(
+        horizontal: scaled(style.gapMd),
+        vertical: scaled(style.gapSm + style.gapXs),
+      ),
+      blockSpacing: scaled(style.gapSm + style.gapXs),
+      listIndent: scaled(style.gapXl),
+      showCodeCopyButton: true,
     );
   }
 

@@ -410,7 +410,7 @@ void main() {
           .state<ScrollableState>(find.byType(Scrollable).first)
           .position;
       for (var i = 0; i < 6; i++) {
-        position.jumpTo(position.maxScrollExtent);
+        position.jumpTo(position.minScrollExtent);
         await tester.pump();
       }
       expect(

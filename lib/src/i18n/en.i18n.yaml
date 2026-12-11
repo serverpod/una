@@ -206,6 +206,11 @@ chat:
   typing: "Typing"
   jumpToLatest: "Jump to latest"
 
+markdown:
+  copyCode: "Copy code"
+  copied: "Copied"
+  copyAsMarkdown: "Copy as Markdown"
+
 button:
   loading: "Loading"
 

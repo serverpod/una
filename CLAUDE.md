@@ -2034,25 +2034,55 @@ arriving. `SpringSize` (`lib/src/utils/spring_size.dart`) is the
 spring-driven `AnimatedSize` both lean on; `UnaChatBubble` follows its content
 through one (`animateSize`, `UnaChatBubbleTheme.sizeSpring`).
 
-- The list is a **reversed `CustomScrollView` over one custom sliver**:
-  offset zero is the newest message, so at the end new and growing content
-  pushes the rest up without any scrolling.
+- **The scroll engine is `turns`' `TurnScrollView`** (MIT, pinned below
+  0.2: it is pre-1.0), and only `chat_list.dart` imports it, with `motor`
+  for the springs handed to it, both with a prefix (`turns.`, `motor.`;
+  motor's `Motion` is not ours). **No type of either is public**: the
+  list's API is una's (`UnaChatListController.scrollTo`/`scrollToEnd`,
+  `pinnedId`, `initialId`), so the engine can be changed or forked
+  without a breaking change. The list is laid out oldest first, offset
+  `maxScrollExtent` is the newest; turns follows the end
+  (`followBottom`, `shiftWithBottomEdge` so a keyboard lifts it), holds
+  what is read still (its reading anchor), keeps history added at the
+  start in place (its centre sliver) and flies to an item without
+  building what it passes. The header and footer are items of their own
+  (`_Slot`), so the footer arrives and leaves like a message.
+- **Following is rigid, flights are springs**: `autoScrollMotion` is
+  `motor.Motion.instant()` (a growing reply is followed in the same
+  layout, never chased), except while a newly pinned question glides
+  into place (`_gliding`, the theme's `smooth` spring, until
+  `isAutoScrolling` falls). `scrollTo`/`scrollToEnd` always ride
+  `smooth`.
+- **turns lets the end drift by up to half a pixel** before it corrects
+  (`applyContentDimensions` skips a change of 0.5 or less, to save a
+  layout). `_onMetrics` puts the end back exactly once the list is at
+  rest; while something moves the tests allow .5.
+- **una keeps its own reach of the end**: turns lets go of the end on
+  any scroll by the reader; `_settleToEnd` comes back to it when a drag
+  ends within `followDistance` of where the end was when the finger came
+  down (`_endAtDragStart`: what arrived under the finger does not count),
+  and a message appended while the view is within reach but not on the
+  end brings it back. `atEnd` is `!isAwayFromBottom` with
+  `jumpThreshold: followDistance`.
+- **The gap between messages is inside each item** (`itemSpacing: 0`),
+  so it opens and closes with the message: turns' own spacing stays
+  behind when an item collapses and the rest jump by it. So a message
+  scrolled or pinned to the top keeps its gap above it.
+- **`UnaChatListAlignment.bottom` is una's** (`_RestOnBottom`): turns lays a
+  short list out from the top; the proxy measures the viewport's slivers
+  *when it paints* and paints, hit-tests and reports the whole view that
+  much lower. Measured in layout it read a child's size it may not read;
+  the viewport is a relayout boundary, so a `_LayoutProbe` sliver at the
+  end of the list marks the proxy for paint whenever the list lays out.
 - **A message arrives and leaves as an animated extent.**
   `_ChatListTransition` opens its height (`Align(heightFactor:)` on a
   `SpringController`) while it fades and grows from the corner its tail is
   in, so the messages above glide instead of jumping; a removed message
   stays built, with `UnaChatListItem.isLeaving`, until its height is gone. The
   wrappers are the same moving or at rest, so a message keeps its state.
-- `_RenderChatSliverList` subclasses `RenderSliverList` for three things.
-  **Hold still:** once the reader has scrolled back, a layout that moves
-  the topmost child in view answers with a `scrollOffsetCorrection` in the
-  same layout. **Pin the end:** a lazy list corrects a wrong height guess
-  by moving the scroll offset, which at offset zero is backwards, so the
-  correction is not passed on and the list is laid out again.
-  **`UnaChatListAlignment.top`:** the sliver claims the rest of a viewport it
-  does not fill and paints its children that much higher.
-- The jump-to-latest button listens to `ScrollMetricsNotification`:
-  content growing under an idle viewport sends no scroll notification.
+- `onStartReached` hears turns' `TurnScrollNotification` (not a
+  programmatic scroll, `leadingExtent` under half a viewport), once per
+  `messages.length`.
 - `SpringSize` never animates the first layout, a change of the
   *constraints* (a resize is followed rigidly) or a change within
   `rigidDistance` on an axis (so text widening a few pixels a frame is not
@@ -2066,16 +2096,58 @@ through one (`animateSize`, `UnaChatBubbleTheme.sizeSpring`).
   becomes a plain `Text` in the same style. It has no `maxLines` or
   `softWrap`.
 - Tests: an entering message has no height in its first frames, so finders
-  need `skipOffstage: false`; the extent of a lazy list is a guess until
-  its far end is built, so reaching the start takes
-  `jumpTo(maxScrollExtent)` more than once; see "Testing" for streams under
-  the fake clock.
+  need `skipOffstage: false`; the distance from the end is
+  `maxScrollExtent - pixels` (`_fromEnd` in the test); the extent of a
+  lazy list is a guess until its far end is built, so reaching the start
+  takes `jumpTo(minScrollExtent)` more than once; see "Testing" for
+  streams under the fake clock.
 - Known limits: an entering message fades through an `Opacity` layer, which
   glass inside it does not survive on every renderer (see "Floating
   surfaces are glass too"); a word being revealed at the end of a line can
   hop to the next when more text arrives; a message inserted above a typing
   bubble shows a flat bottom edge for a frame or two; a scroll offset far
   back in a lazy list is an estimate.
+
+## Markdown
+
+`UnaMarkdown` (`lib/src/components/markdown.dart`) is `markdown_kit`'s
+`MarkdownView` (MIT, widgets only) behind una's API, and that file is the
+only one that imports it (`as md`). No type of it is public: the
+callbacks are una's typedefs (`UnaMarkdownCodeHighlighter`,
+`UnaMarkdownImageBuilder`, `onLinkTap(String)`), and the selection scope
+is `UnaMarkdownSelectionArea`. It was chosen over `flutter_markdown_plus`
+(three to four times the frame time while streaming, raw markers on
+screen) and `llm_markdown` for its streaming hold-back and its own
+cross-block selection.
+
+- **The look is derived, never `markdown_kit`'s defaults** (which ignore
+  the ambient style: white body text in light mode, white slabs in dark).
+  `_deriveTheme` builds a `MarkdownThemeData` from the theme, the
+  `UnaMarkdownTheme` and the ambient `DefaultTextStyle`: everything is a
+  wash of the ink (`ambient.color`), so a reply in an outgoing bubble
+  reads; links are the primary colour only where the ink is the page's
+  foreground. **It is cached per theme** (`Expando`, keyed by ink, style
+  and selection colour): a new `MarkdownThemeData` rebuilds every block of
+  every reply.
+- **The builders are kept in the State** and made again only when a
+  callback the widget was given changes: `MarkdownBuilders` compares its
+  closures, and a change rebuilds every block. What a code block shows
+  beyond its code reaches it by inheritance (`_CodeBlockOptions`), since
+  `markdown_kit` keeps built blocks and a builder's closure would not.
+- **Bold and italic take the theme font's own face** (`_weighted`,
+  `_styled`): `markdown_kit` merges `strongStyle` over the run, and a
+  weight alone draws a per-weight font's regular file heavier (see
+  "Flutter gotchas").
+- **Selection is `markdown_kit`'s**, not Flutter's `SelectableRegion`:
+  una's toolbar or desktop menu through `contextMenuBuilder`, una's pin
+  handle through `handleBuilder` (`_HandlePainter`, drawn into the 44-point
+  box `markdown_kit` places with offsets of its own per platform: check
+  them when raising the version), in the handle colour, not the
+  translucent selection colour `markdown_kit` would use.
+- Code is in the platform's `monospace` unless
+  `UnaMarkdownTheme.codeTextStyle` names a face: una bundles no fonts.
+- Tests read `md.SelectableParagraph.text` (its spans); `find.text` does
+  not see it.
 
 ## Charts
 

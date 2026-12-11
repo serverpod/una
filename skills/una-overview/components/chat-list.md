@@ -1,6 +1,6 @@
 # Chat List
 
-A conversation as a lazily built list of messages, anchored to the newest. `UnaChatList` is generic over your message type and controlled by its parent. Give it the messages, oldest first, an `idOf` and an `itemBuilder`. It animates what is added, removed or resized, keeps the end in view while the reader is there, and holds the view still once they have scrolled away.
+A conversation as a lazily built list of messages, anchored to the newest. `UnaChatList` is generic over your message type and controlled by its parent. Give it the messages, oldest first, an `idOf` and an `itemBuilder`. It animates what is added, removed or resized, keeps the end in view while the reader is there, and holds the view still once they have scrolled away. It goes to any message, however long the conversation, without building the ones between.
 
 ## Messages arriving
 
@@ -129,7 +129,7 @@ class _ChatListBasicExampleState extends State<ChatListBasicExample> {
 
 ## Following a streamed reply
 
-While the reader is within `UnaChatListTheme.followDistance` of the end, the list follows content that grows. Scroll back while the reply is still being written and the view holds exactly where it is. A `UnaChatListController` reports `atEnd` and `unseenCount` and scrolls back with `scrollToEnd`, which is what the round button does; pass `showJumpToLatest: false` to hide it or a `jumpToLatestBuilder` for your own. Older messages added at the start, from `onStartReached`, never move the view.
+While the reader is within `UnaChatListTheme.followDistance` of the end, the list follows content that grows. Scroll back while the reply is still being written and the view holds exactly where it is. A `UnaChatListController` reports `atEnd` and `unseenCount` and scrolls back with `scrollToEnd`, which is what the round button does; pass `showJumpToLatest: false` to hide it or a `jumpToLatestBuilder` for your own.
 
 ```dart
 import 'dart:async';
@@ -231,6 +231,263 @@ class _ChatListStreamExampleState extends State<ChatListStreamExample> {
             child: _writing
                 ? UnaButton.outline(onPressed: _stop, child: const Text('Stop'))
                 : UnaButton(onPressed: _ask, child: const Text('Ask')),
+          ),
+        ],
+      ),
+    );
+  }
+}
+```
+
+## An assistant
+
+The question just asked is the `pinnedId`: it glides to the top of the view and stays there while the answer streams in below it, a `UnaMarkdown` that is still `streaming`. Once the answer is taller than the view the list follows its end; a scroll by the reader lets go of the pin. A `UnaMarkdownSelectionArea` around the list lets a selection run across the answers.
+
+```dart
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:una/una.dart';
+
+/// A conversation with an assistant. The question just asked is pinned to
+/// the top while its answer streams in below it as Markdown; once the
+/// answer outgrows the view, the list follows its end.
+class ChatListAssistantExample extends StatefulWidget {
+  const ChatListAssistantExample({super.key});
+
+  @override
+  State<ChatListAssistantExample> createState() =>
+      _ChatListAssistantExampleState();
+}
+
+class _Turn {
+  _Turn(this.id, this.question);
+
+  final int id;
+  final String question;
+  String answer = '';
+  bool done = false;
+}
+
+class _ChatListAssistantExampleState extends State<ChatListAssistantExample> {
+  static const _questions = [
+    'How do I keep a reply in view while it streams?',
+    'And how do I load older messages?',
+  ];
+
+  static const _answer = '''
+Give the list the id of the question as its **`pinnedId`**:
+
+1. The question glides to the top of the view.
+2. The answer grows below it, with the rest of the view kept for it.
+3. Once the answer is taller than the view, the list follows its end.
+
+```dart
+UnaChatList<Turn>(
+  messages: turns,
+  idOf: (turn) => turn.id,
+  pinnedId: asking?.id,
+  itemBuilder: (context, item) => ...,
+)
+```
+
+> [!TIP]
+> Scroll while it writes and the pin lets go: the view stays where you
+> put it.
+''';
+
+  final _turns = <_Turn>[];
+  Timer? _timer;
+
+  bool get _writing => _turns.isNotEmpty && !_turns.last.done;
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  void _ask() {
+    final turn = _Turn(_turns.length, _questions[_turns.length % 2]);
+    setState(() => _turns.add(turn));
+    // A stand-in for a model: a few characters at a time, unevenly.
+    var at = 0;
+    void more() {
+      if (at >= _answer.length) return setState(() => turn.done = true);
+      at = (at + 6 + (at * 7) % 11).clamp(0, _answer.length);
+      setState(() => turn.answer = _answer.substring(0, at));
+      _timer = Timer(Duration(milliseconds: 30 + (at * 13) % 60), more);
+    }
+
+    _timer = Timer(const Duration(milliseconds: 500), more);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    // Each turn is two messages: the question (an even id) and its answer.
+    final messages = [
+      for (final turn in _turns) ...[turn.id * 2, turn.id * 2 + 1],
+    ];
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 460),
+      child: UnaColumn(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        gap: GapSize.md,
+        children: [
+          SizedBox(
+            height: 380,
+            child: UnaMarkdownSelectionArea(
+              child: UnaChatList<int>(
+                messages: messages,
+                idOf: (id) => id,
+                // The newest question, while its answer is being written.
+                pinnedId: _writing ? _turns.last.id * 2 : null,
+                alignment: UnaChatListAlignment.top,
+                directionOf: (id) => id.isEven
+                    ? UnaChatBubbleDirection.outgoing
+                    : UnaChatBubbleDirection.incoming,
+                itemBuilder: (context, item) {
+                  final turn = _turns[item.message ~/ 2];
+                  if (item.message.isEven) {
+                    return UnaChatBubble(
+                      direction: UnaChatBubbleDirection.outgoing,
+                      child: Text(turn.question),
+                    );
+                  }
+                  // An assistant's answer is the page's, not a bubble.
+                  return turn.answer.isEmpty
+                      ? const Align(
+                          alignment: AlignmentDirectional.centerStart,
+                          child: UnaTypingIndicator(),
+                        )
+                      : UnaMarkdown(turn.answer, streaming: !turn.done);
+                },
+              ),
+            ),
+          ),
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: UnaButton(
+              onPressed: _writing ? null : _ask,
+              child: const Text('Ask'),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+```
+
+## A long history
+
+`onStartReached` asks for an older page as the reader nears the oldest message loaded, once for each length of the list; added at the start, the page appears without moving the view by a pixel. `UnaChatListController.scrollTo` goes to any message that is loaded, at an `alignment` between the top and the bottom of the view, skipping most of the way without building what it passes. `initialId` opens the list on a message instead of the newest.
+
+```dart
+import 'dart:async';
+
+import 'package:flutter/widgets.dart';
+import 'package:una/una.dart';
+
+/// A long history, loaded a page at a time as you scroll up, and a way to
+/// any message in it, however far back.
+class ChatListHistoryExample extends StatefulWidget {
+  const ChatListHistoryExample({super.key});
+
+  @override
+  State<ChatListHistoryExample> createState() => _ChatListHistoryExampleState();
+}
+
+class _ChatListHistoryExampleState extends State<ChatListHistoryExample> {
+  static const _total = 400;
+  static const _page = 40;
+
+  final _chat = UnaChatListController();
+
+  // The newest page to start with; older ones come in front of it.
+  late var _messages = [for (var i = _total - _page; i < _total; i++) i];
+  bool _loading = false;
+
+  @override
+  void dispose() {
+    _chat.dispose();
+    super.dispose();
+  }
+
+  Future<void> _loadOlder() async {
+    final first = _messages.first;
+    if (_loading || first == 0) return;
+    setState(() => _loading = true);
+    // A stand-in for a request.
+    await Future<void>.delayed(const Duration(milliseconds: 400));
+    if (!mounted) return;
+    setState(() {
+      _messages = [
+        for (var i = (first - _page).clamp(0, first); i < first; i++) i,
+        ..._messages,
+      ];
+      _loading = false;
+    });
+  }
+
+  Future<void> _goTo(int id) async {
+    // A message not loaded yet is loaded first.
+    if (id < _messages.first) {
+      setState(() => _messages = [for (var i = id; i < _total; i++) i]);
+      await WidgetsBinding.instance.endOfFrame;
+    }
+    await _chat.scrollTo(id, alignment: .5);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 420),
+      child: UnaColumn(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        gap: GapSize.md,
+        children: [
+          SizedBox(
+            height: 320,
+            child: UnaChatList<int>(
+              messages: _messages,
+              idOf: (id) => id,
+              controller: _chat,
+              onStartReached: _loadOlder,
+              header: _messages.first == 0
+                  ? const Center(child: Text('The start of the conversation'))
+                  : const Center(child: UnaSpinner()),
+              directionOf: (id) => id % 3 == 0
+                  ? UnaChatBubbleDirection.outgoing
+                  : UnaChatBubbleDirection.incoming,
+              itemBuilder: (context, item) => UnaChatBubble(
+                direction: item.message % 3 == 0
+                    ? UnaChatBubbleDirection.outgoing
+                    : UnaChatBubbleDirection.incoming,
+                child: Text('Message ${item.message + 1}'),
+              ),
+            ),
+          ),
+          Wrap(
+            alignment: WrapAlignment.end,
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              UnaButton.outline(
+                onPressed: () => _goTo(0),
+                child: const Text('First message'),
+              ),
+              UnaButton.outline(
+                onPressed: () => _goTo(_total - 100),
+                child: const Text('Message 300'),
+              ),
+              UnaButton.outline(
+                onPressed: _chat.scrollToEnd,
+                child: const Text('Latest'),
+              ),
+            ],
           ),
         ],
       ),

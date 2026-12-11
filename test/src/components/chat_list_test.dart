@@ -44,8 +44,11 @@ class _Host extends StatefulWidget {
     this.separators = false,
     this.onStartReached,
     this.onBuild,
+    this.initialId,
     super.key,
   });
+
+  final Object? initialId;
 
   final List<_Message> messages;
   final UnaChatListController? controller;
@@ -65,6 +68,7 @@ class _HostState extends State<_Host> {
   late EdgeInsets padding = widget.padding;
   Widget? footer;
   Widget? header;
+  Object? pinnedId;
 
   void update(VoidCallback change) => setState(change);
 
@@ -86,6 +90,8 @@ class _HostState extends State<_Host> {
           header: header,
           footer: footer,
           onStartReached: widget.onStartReached,
+          initialId: widget.initialId,
+          pinnedId: pinnedId,
           directionOf: (message) => message.mine
               ? UnaChatBubbleDirection.outgoing
               : UnaChatBubbleDirection.incoming,
@@ -139,6 +145,18 @@ Rect _rect(WidgetTester tester, int id) => tester.getRect(_box(id));
 
 ScrollPosition _position(WidgetTester tester) =>
     tester.state<ScrollableState>(find.byType(Scrollable)).position;
+
+/// How far the view is from resting on the newest message.
+double _fromEnd(WidgetTester tester) {
+  final position = _position(tester);
+  return position.maxScrollExtent - position.pixels;
+}
+
+/// Scrolls [distance] back from the newest message, as a program would.
+void _jumpFromEnd(WidgetTester tester, double distance) {
+  final position = _position(tester);
+  position.jumpTo(position.maxScrollExtent - distance);
+}
 
 /// The opacity the list paints message [id] with.
 double _opacity(WidgetTester tester, int id) => tester
@@ -203,7 +221,7 @@ void main() {
       tester,
     ) async {
       await pumpUna(tester, _Host(messages: _thread(40, height: 50)));
-      expect(_position(tester).pixels, 0);
+      expect(_fromEnd(tester), 0);
       expect(_rect(tester, 39).bottom, 400);
       expect(_rect(tester, 38).bottom, 400 - 50 - 10);
       expect(_box(0), findsNothing);
@@ -278,7 +296,7 @@ void main() {
       );
       await tester.pumpAndSettle();
       expect(_rect(tester, 11).bottom, 400 - 30);
-      expect(_position(tester).pixels, 0);
+      expect(_fromEnd(tester), 0);
     });
 
     testWidgets('sets runs tighter and tells the builder where they end', (
@@ -395,7 +413,7 @@ void main() {
       );
       await tester.pump();
       expect(_rect(tester, 19).bottom, 120);
-      expect(_position(tester).pixels, 0);
+      expect(_fromEnd(tester), 0);
     });
 
     testWidgets('survives a large text scale and a right-to-left locale', (
@@ -455,8 +473,9 @@ void main() {
         final opacity = _opacity(tester, 12);
         expect(opacity, greaterThanOrEqualTo(lastOpacity));
         lastOpacity = opacity;
-        // The list never leaves its end while it follows.
-        expect(_position(tester).pixels, 0);
+        // The list never leaves its end while it follows (by more than
+        // the half pixel the scroll engine lets it drift in motion).
+        expect(_fromEnd(tester), lessThanOrEqualTo(.5));
         expect(++frames, lessThan(120));
       }
       expect(frames, greaterThan(8));
@@ -580,7 +599,7 @@ void main() {
         tester,
         _Host(messages: _thread(20, height: 50), controller: controller),
       );
-      _position(tester).jumpTo(30);
+      _jumpFromEnd(tester, 30);
       await tester.pump();
       expect(controller.atEnd.value, isTrue);
 
@@ -591,11 +610,12 @@ void main() {
         ],
       );
       await tester.pump();
-      var last = _position(tester).pixels;
+      var last = _fromEnd(tester);
       for (var i = 0; i < 60; i++) {
         await tester.pump(_frame);
-        expect(_position(tester).pixels, lessThanOrEqualTo(last));
-        last = _position(tester).pixels;
+        // Back, never further away (but for the engine's half pixel).
+        expect(_fromEnd(tester), lessThanOrEqualTo(last + .5));
+        last = _fromEnd(tester);
       }
       expect(last, 0);
       expect(_rect(tester, 20).bottom, 400);
@@ -622,7 +642,7 @@ void main() {
         (reading.widget as Text).data!.split(' ').last,
       );
       final before = _rect(tester, id);
-      final offset = _position(tester).pixels;
+      final offset = _fromEnd(tester);
 
       for (var added = 30; added < 33; added++) {
         _host(tester).update(
@@ -640,14 +660,15 @@ void main() {
       }
       expect(controller.unseenCount.value, 3);
       expect(controller.atEnd.value, isFalse);
-      // The offset moved instead, by what was added below.
-      expect(_position(tester).pixels, greaterThan(offset + 100));
+      // The view is further from the end instead, by what was added below
+      // (as far as the list knows yet: below the view it is an estimate).
+      expect(_fromEnd(tester), greaterThan(offset));
       await tester.pumpAndSettle();
       // And the way back ends on the newest of them.
       unawaited(controller.scrollToEnd(animate: false));
       await tester.pump();
       await tester.pump();
-      expect(_position(tester).pixels, 0);
+      expect(_fromEnd(tester), 0);
       expect(_rect(tester, 32).bottom, 400);
       expect(_rect(tester, 31).bottom, 400 - 70 - 10);
     });
@@ -691,7 +712,7 @@ void main() {
 
       await tester.tap(button);
       await tester.pumpAndSettle();
-      expect(_position(tester).pixels, 0);
+      expect(_fromEnd(tester), 0);
       expect(_rect(tester, 31).bottom, 400);
       expect(controller.unseenCount.value, 0);
       expect(controller.atEnd.value, isTrue);
@@ -739,23 +760,23 @@ void main() {
         tester,
         _Host(messages: _thread(400, height: 50), controller: controller),
       );
-      _position(tester).jumpTo(9000);
+      _jumpFromEnd(tester, 9000);
       await tester.pump();
       expect(controller.atEnd.value, isFalse);
 
       unawaited(controller.scrollToEnd());
       await tester.pump();
-      // Within a screen and a half at once, the rest animated.
-      expect(_position(tester).pixels, lessThanOrEqualTo(600));
+      // Within three screens at once, the rest animated.
+      expect(_fromEnd(tester), lessThanOrEqualTo(3 * 400));
       await tester.pumpAndSettle();
-      expect(_position(tester).pixels, 0);
+      expect(_fromEnd(tester), 0);
       expect(controller.atEnd.value, isTrue);
 
-      _position(tester).jumpTo(900);
+      _jumpFromEnd(tester, 900);
       await tester.pump();
       unawaited(controller.scrollToEnd(animate: false));
       await tester.pump();
-      expect(_position(tester).pixels, 0);
+      expect(_fromEnd(tester), 0);
     });
 
     testWidgets('history added at the start does not move the view', (
@@ -786,7 +807,7 @@ void main() {
       // The extent of a lazy list is a guess until its far end is built:
       // the first jump only gets most of the way.
       for (var i = 0; i < 3; i++) {
-        _position(tester).jumpTo(_position(tester).maxScrollExtent);
+        _position(tester).jumpTo(_position(tester).minScrollExtent);
         await tester.pump();
       }
       expect(reached, 1);
@@ -808,11 +829,11 @@ void main() {
       await tester.pump(_frame);
       expect(_rect(tester, id), _near(reading));
       // Asked once for each length, not on every scroll.
-      _position(tester).jumpTo(_position(tester).pixels - 1);
+      _position(tester).jumpTo(_position(tester).pixels + 1);
       await tester.pump();
       expect(reached, 1);
       for (var i = 0; i < 3; i++) {
-        _position(tester).jumpTo(_position(tester).maxScrollExtent);
+        _position(tester).jumpTo(_position(tester).minScrollExtent);
         await tester.pump();
       }
       expect(reached, 2);
@@ -840,7 +861,7 @@ void main() {
       // Let go, still within reach of the end: it comes to rest on it.
       await gesture.up();
       await tester.pumpAndSettle();
-      expect(_position(tester).pixels, 0);
+      expect(_fromEnd(tester), 0);
       expect(_rect(tester, 30).bottom, 400);
     });
   });
@@ -928,7 +949,7 @@ void main() {
         final top = tester.getRect(neighbour).top;
         expect(top, lessThanOrEqualTo(last + 1e-6));
         last = top;
-        expect(_position(tester).pixels, 0);
+        expect(_fromEnd(tester), lessThanOrEqualTo(.5));
         expect(++frames, lessThan(120));
       }
       expect(frames, greaterThan(6));
@@ -1089,7 +1110,7 @@ void main() {
           await tester.pump(_frame);
           final rect = tester.getRect(bubble);
           // The tail corner — bottom start — never moves…
-          expect(rect.bottom, closeTo(400, 1e-6));
+          expect(rect.bottom, closeTo(400, .5));
           expect(rect.left, typing.left);
           // …and the bubble only grows, a little a frame.
           expect(rect.height, greaterThanOrEqualTo(last.height - 1e-6));
@@ -1111,6 +1132,120 @@ void main() {
       expect(tester.getRect(bubble).bottom, 400);
       expect(find.byType(UnaTypingIndicator), findsNothing);
     });
+  });
+
+  group('going to a message', () {
+    testWidgets('scrollTo reaches a message far back and leaves it at the '
+        'top', (tester) async {
+      final controller = UnaChatListController();
+      addTearDown(controller.dispose);
+      await pumpUna(
+        tester,
+        _Host(messages: _thread(300, height: 50), controller: controller),
+      );
+      expect(_box(3), findsNothing);
+      final arrived = controller.scrollTo(3);
+      await tester.pumpAndSettle();
+      expect(await arrived, isTrue);
+      // Its item is at the top: the message, under the gap it keeps above
+      // itself.
+      expect(_rect(tester, 3).top, closeTo(10, .5));
+      expect(controller.atEnd.value, isFalse);
+
+      // Not in the list: nowhere to go.
+      expect(await controller.scrollTo(1000), isFalse);
+
+      // In the middle, at once.
+      unawaited(controller.scrollTo(150, alignment: .5, animate: false));
+      await tester.pump();
+      await tester.pump();
+      // The item — gap and message — in the middle.
+      expect(_rect(tester, 150).center.dy, closeTo(200 + 10 / 2, .5));
+    });
+
+    testWidgets('initialId opens the list on a message', (tester) async {
+      await pumpUna(
+        tester,
+        _Host(messages: _thread(300, height: 50), initialId: 120),
+      );
+      await tester.pump();
+      expect(_rect(tester, 120).top, closeTo(10, .5));
+      expect(_box(299), findsNothing);
+    });
+
+    testWidgets('a pinned message glides to the top and holds there while '
+        'its reply grows below it', (tester) async {
+      await pumpUna(tester, _Host(messages: _thread(20, height: 50)));
+      _host(tester).update(() {
+        _host(tester).messages = [
+          ..._host(tester).messages,
+          const _Message(20, 'question', mine: true, height: 40),
+          const _Message(21, 'reply', height: 20),
+        ];
+        _host(tester).pinnedId = 20;
+      });
+      await tester.pumpAndSettle();
+      expect(_rect(tester, 20).top, closeTo(10, .5));
+      final held = _rect(tester, 20);
+
+      // The reply streams in: the question does not move.
+      for (var height = 40.0; height <= 300; height += 20) {
+        _host(tester).update(
+          () => _host(tester).messages = [
+            ..._host(tester).messages.sublist(0, 21),
+            _host(tester).messages[21].copyWith(height: height),
+          ],
+        );
+        await tester.pump();
+        await tester.pump(_frame);
+        expect(_rect(tester, 20), within<Rect>(distance: .5, from: held));
+      }
+      // Outgrown the view, the list follows the reply's end.
+      for (var height = 320.0; height <= 600; height += 20) {
+        _host(tester).update(
+          () => _host(tester).messages = [
+            ..._host(tester).messages.sublist(0, 21),
+            _host(tester).messages[21].copyWith(height: height),
+          ],
+        );
+        await tester.pump();
+        await tester.pump(_frame);
+      }
+      await tester.pumpAndSettle();
+      expect(_rect(tester, 21).bottom, closeTo(400, .5));
+    });
+  });
+
+  testWidgets('a short conversation resting on the bottom takes taps where '
+      'it is drawn', (tester) async {
+    var tapped = -1;
+    await pumpUna(
+      tester,
+      Align(
+        alignment: Alignment.topLeft,
+        child: SizedBox(
+          width: 320,
+          height: 400,
+          child: UnaChatList<int>(
+            messages: const [0, 1],
+            idOf: (i) => i,
+            padding: EdgeInsets.zero,
+            itemBuilder: (context, item) => GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => tapped = item.message,
+              child: SizedBox(
+                key: ValueKey('tap ${item.message}'),
+                height: 50,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    final rect = tester.getRect(find.byKey(const ValueKey('tap 1')));
+    expect(rect.bottom, 400);
+    await tester.tapAt(rect.center);
+    expect(tapped, 1);
   });
 }
 
