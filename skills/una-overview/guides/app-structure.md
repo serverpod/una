@@ -42,9 +42,9 @@ UnaScaffold(
 | `appBar` | A `UnaAppBar`. For a bar that scrolls with the page, leave this empty and make a `UnaSliverAppBar` the first sliver of the body. |
 | `banner` | A notice under the app bar, usually a `UnaAlert(onDismissed:)`. |
 | `bottomNavigationBar` | A `UnaBottomNavigationBar` or a `UnaToolbar`. The keyboard covers it. |
-| `footer` | A strip over the end of the page that rises with the keyboard: a message composer, a row of actions. Wrap one that is not a bar in a `SafeArea`. |
+| `footer` | A strip over the end of the page that rises with the keyboard, as tall as its content: a message composer, a row of actions, a button above the bottom bar. Wrap one that is not a bar in a `SafeArea`. |
 | `bottomSheet` | A panel above the footer that does not block the page: a mini player, an inline `UnaSheet` resting at its detents. |
-| `floatingActionButton` | A `UnaFloatingActionButton`; `floatingActionButtonLocation` is `start`, `center` or `end` (the default). It is kept clear of the bars and the keyboard. |
+| `floatingActionButton` | A `UnaFloatingActionButton`, passed as it is; `floatingActionButtonLocation` is `start`, `center` or `end` (the default). It is kept clear of the bars and the keyboard. |
 | `drawer`, `endDrawer` | Panels that slide in from an edge, also by a drag from that edge (`drawerEdgeDragEnabled`, offered only while the page cannot be popped). `UnaScaffold.of(context).openDrawer()` / `openEndDrawer()`; `onDrawerChanged` / `onEndDrawerChanged` report it. |
 
 - The body is measured in the same layout pass as the bars, so its inset
@@ -57,6 +57,57 @@ UnaScaffold(
   that should stay as it is under the keyboard, never to hide an overflow.
 - `systemOverlayStyle` styles the system bars; by default they are
   transparent with icons that read on the page.
+
+### A button at the bottom of the screen
+
+The bars lie over the body, so a button pinned to the bottom of the
+*body* ends up behind the bottom bar. Put it in a slot instead:
+
+```dart
+UnaScaffold(
+  bottomNavigationBar: bottomBar,
+  // A strip right above the bar, as tall as its content: centring the
+  // button centres it on the line, not on the screen.
+  footer: SafeArea(
+    child: Padding(
+      padding: const EdgeInsets.all(16),
+      child: Center(
+        child: UnaButton(onPressed: save, child: const Text('Save')),
+      ),
+    ),
+  ),
+  body: page,
+)
+```
+
+- **A button or a row of actions above the bar is the `footer`.** It is
+  as tall as what is in it, so a `Center`, a `Column` of two buttons or a
+  `Container(alignment:)` sits right on the bar. `SafeArea` keeps it off
+  the home indicator when there is no bar.
+- **A round button in a corner is the `floatingActionButton`**: pass the
+  `UnaFloatingActionButton` itself. To centre it, use
+  `floatingActionButtonLocation: UnaFloatingActionButtonLocation.center`,
+  not a `Center` or an `Align` around it. With a `UnaNavigationScaffold`,
+  the primary action can also be its `action`, in the middle of the
+  bottom bar.
+- `bottomSheet`, `floatingActionButton` and `bottomNavigationBar` may be
+  as large as the screen, and a `Center`, `Align` or plain `Column` fills
+  that: the button lands in the middle of the screen, or at its top. In a
+  debug build the scaffold reports it, naming the fix.
+- Something that must stay in the body (over a map, say) goes in a
+  `Stack` with a `SafeArea` around it: the scaffold gives the body the
+  bars' heights as its `MediaQuery` padding.
+
+  ```dart
+  Stack(
+    children: [
+      map,
+      SafeArea(
+        child: Align(alignment: Alignment.bottomCenter, child: recenter),
+      ),
+    ],
+  )
+  ```
 
 ## Bars
 

@@ -115,7 +115,8 @@ class UnaScaffold extends StatefulWidget {
   final Widget? appBar;
 
   /// A message across the page, under [appBar]: usually a `UnaAlert`. It
-  /// takes the page's width; give it its own margins.
+  /// takes the page's width, and the height of its content; give it its
+  /// own margins.
   ///
   /// When it comes or goes the page makes room for it on the theme's
   /// surface spring.
@@ -127,7 +128,11 @@ class UnaScaffold extends StatefulWidget {
   final Widget? bottomNavigationBar;
 
   /// A bar that rides above [bottomNavigationBar] and above the software
-  /// keyboard: a message composer, a row of actions, a `UnaToolbar`.
+  /// keyboard: a message composer, a row of actions, a `UnaToolbar`, a
+  /// button above the bottom bar.
+  ///
+  /// It is as tall as its content (up to the screen), so a `Center`, an
+  /// `Align` or a `Column` in it sits right above the bar.
   ///
   /// It lies over the end of the page, like the bars, and is part of the
   /// bottom inset the page is told about. A `UnaTextField` in the page that
@@ -137,10 +142,21 @@ class UnaScaffold extends StatefulWidget {
 
   /// A panel that stays over the bottom of the page without blocking it,
   /// above [footer]: a mini player, a summary that can be pulled up.
+  ///
+  /// It may be as tall as the screen (an inline `UnaSheet` rests at
+  /// detents measured from that), so give anything else its content's
+  /// height: a `Center`, an `Align` or a plain `Column` here fills the
+  /// screen, which a debug build reports.
   final Widget? bottomSheet;
 
   /// A button floating over the page's bottom corner, usually a
-  /// `UnaFloatingActionButton`.
+  /// `UnaFloatingActionButton`, passed as it is.
+  ///
+  /// It may be as large as the screen, so a `Center` or an `Align` around
+  /// the button fills it and puts the button in the middle of the screen
+  /// (a debug build reports it); [floatingActionButtonLocation] is how it
+  /// moves along the bottom. A button wider than a corner's, or a row of
+  /// them, belongs in [footer].
   ///
   /// It keeps one page margin from the side and from whatever is below it —
   /// the bottom bar, the footer, the sheet, the keyboard, the safe area —
@@ -536,6 +552,10 @@ class UnaScaffoldState extends State<UnaScaffold>
 
   /// Hands the jump the button's place just made to its springs, which
   /// then run it down to nothing.
+  // The slots already reported, in debug builds, for a child that took the
+  // whole screen: once each, not on every frame that lays it out.
+  final _debugFilledSlots = <_Slot>{};
+
   void _startFabTravel() {
     if (!mounted) return;
     final pending = _fabTravel.pending;
@@ -683,6 +703,7 @@ class UnaScaffoldState extends State<UnaScaffold>
         appBarInset: widget.appBarHeight,
         bottomBarInset: widget.bottomNavigationBarHeight,
         onGeometry: _onGeometry,
+        debugReported: _debugFilledSlots,
       ),
       // In paint order: the page, then what lies over its bottom, then what
       // lies over its top.
@@ -737,7 +758,12 @@ class UnaScaffoldState extends State<UnaScaffold>
             bottomSlot(atEdge: !hasBar && !hasFooter),
           ),
         if (hasFooter)
-          slot(_Slot.footer, 5, widget.footer!, bottomSlot(atEdge: !hasBar)),
+          slot(
+            _Slot.footer,
+            5,
+            _ContentHeight(child: widget.footer),
+            bottomSlot(atEdge: !hasBar),
+          ),
         if (hasBar)
           slot(
             _Slot.bottomBar,
@@ -755,7 +781,7 @@ class UnaScaffoldState extends State<UnaScaffold>
         slot(
           _Slot.banner,
           1,
-          _BannerSlot(child: widget.banner),
+          _ContentHeight(child: _BannerSlot(child: widget.banner)),
           // Under the app bar, or under the status bar: either way the
           // layout has taken care of the top.
           media.copyWith(padding: media.padding.copyWith(top: 0, bottom: 0)),
@@ -934,6 +960,7 @@ class _ScaffoldLayout extends MultiChildLayoutDelegate {
     required this.fabTravel,
     required this.animateFab,
     required this.onFabTravel,
+    required this.debugReported,
     required this.appBarInset,
     required this.bottomBarInset,
     required this.onGeometry,
@@ -947,6 +974,7 @@ class _ScaffoldLayout extends MultiChildLayoutDelegate {
   final _FabTravel fabTravel;
   final bool animateFab;
   final VoidCallback onFabTravel;
+  final Set<_Slot> debugReported;
   final double? appBarInset;
   final double? bottomBarInset;
   final void Function(double top, double bottom) onGeometry;
@@ -954,8 +982,15 @@ class _ScaffoldLayout extends MultiChildLayoutDelegate {
   @override
   Size getSize(BoxConstraints constraints) => constraints.biggest;
 
+  // A scaffold laid out at no size has nothing to fill.
+  bool _debugEmpty = false;
+
   @override
   void performLayout(Size size) {
+    assert(() {
+      _debugEmpty = size.isEmpty;
+      return true;
+    }());
     final bar = BoxConstraints(
       minWidth: size.width,
       maxWidth: size.width,
@@ -990,6 +1025,7 @@ class _ScaffoldLayout extends MultiChildLayoutDelegate {
     final hasBar = hasChild(_Slot.bottomBar);
     if (hasBar) {
       barHeight = layoutChild(_Slot.bottomBar, bar).height;
+      assert(_debugFits(_Slot.bottomBar, filled: barHeight >= size.height));
       positionChild(_Slot.bottomBar, Offset(0, size.height - barHeight));
       floor = math.max(keyboard, barHeight);
       bottomInset = math.max((bottomBarInset ?? barHeight) - keyboard, 0);
@@ -998,6 +1034,11 @@ class _ScaffoldLayout extends MultiChildLayoutDelegate {
     for (final id in const [_Slot.footer, _Slot.bottomSheet]) {
       if (!hasChild(id)) continue;
       final height = layoutChild(id, bar).height;
+      // The footer is as tall as its content; it fills the screen only
+      // when its content is that tall.
+      assert(
+        id == _Slot.footer || _debugFits(id, filled: height >= size.height),
+      );
       stacked += height;
       positionChild(id, Offset(0, size.height - floor - stacked));
     }
@@ -1036,6 +1077,12 @@ class _ScaffoldLayout extends MultiChildLayoutDelegate {
 
     // The floating action button: a margin above everything at the bottom.
     final fab = layoutChild(_Slot.fab, BoxConstraints.loose(size));
+    assert(
+      _debugFits(
+        _Slot.fab,
+        filled: fab.width >= size.width || fab.height >= size.height,
+      ),
+    );
     final clear = floor + stacked + (bare ? safeBottom : 0);
     final left = safeArea.left + fabMargin;
     final right = size.width - safeArea.right - fabMargin - fab.width;
@@ -1092,6 +1139,54 @@ class _ScaffoldLayout extends MultiChildLayoutDelegate {
       top,
       clear + (fab.isEmpty ? 0 : fab.height + fabMargin),
     );
+  }
+
+  /// Reports, once per slot, a child that took the whole screen: the
+  /// mistake that puts a button in the middle of the screen, or off it.
+  /// The footer and the banner are as tall as their content and cannot
+  /// make it. Always true, for an `assert`.
+  bool _debugFits(_Slot slot, {required bool filled}) {
+    if (!filled || _debugEmpty || !debugReported.add(slot)) return true;
+    final (name, fix) = switch (slot) {
+      _Slot.fab => (
+        'floatingActionButton',
+        'Pass the button itself. To put it in the middle of the bottom, '
+            'use floatingActionButtonLocation: '
+            'UnaFloatingActionButtonLocation.center, not a Center or an '
+            'Align around it; for two buttons, a Column with '
+            'mainAxisSize: MainAxisSize.min.',
+      ),
+      _Slot.bottomSheet => (
+        'bottomSheet',
+        "Give it its content's height: no Center, Align or "
+            'Container(alignment:) around it, and a Column with '
+            'mainAxisSize: MainAxisSize.min. A button above the bottom bar '
+            'belongs in footer.',
+      ),
+      _Slot.bottomBar || _ => (
+        'bottomNavigationBar',
+        "Give it its content's height, or pass a UnaBottomNavigationBar. "
+            'A button above the bar belongs in footer.',
+      ),
+    };
+    FlutterError.reportError(
+      FlutterErrorDetails(
+        exception: FlutterError.fromParts([
+          ErrorSummary('UnaScaffold.$name took the whole screen.'),
+          ErrorDescription(
+            'The slot may be as large as the screen, and its child filled '
+            'it, so what is in it is laid out in the middle of the screen '
+            'or at its top, not at the bottom. A Center, an Align, a '
+            'Container with an alignment and a Column all fill the room '
+            'they are given.',
+          ),
+          ErrorHint(fix),
+        ]),
+        library: 'una',
+        context: ErrorDescription('while laying out a UnaScaffold'),
+      ),
+    );
+    return true;
   }
 
   @override
@@ -1236,5 +1331,50 @@ class _FabSwitcherState extends State<_FabSwitcher>
         ),
       ),
     );
+  }
+}
+
+/// Lays its child out as tall as its content, up to the room it is given:
+/// a footer or a banner is a strip, and a `Center`, an `Align`, a
+/// `Container` with an alignment or a `Column` in it would otherwise take
+/// the whole screen, putting a button in the middle of it.
+///
+/// The child is laid out with no height limit first, and again with the
+/// limit only when it comes out taller than the room.
+class _ContentHeight extends SingleChildRenderObjectWidget {
+  const _ContentHeight({required super.child});
+
+  @override
+  RenderObject createRenderObject(BuildContext context) =>
+      _RenderContentHeight();
+}
+
+class _RenderContentHeight extends RenderProxyBox {
+  BoxConstraints _unbounded(BoxConstraints constraints) =>
+      constraints.copyWith(minHeight: 0, maxHeight: double.infinity);
+
+  @override
+  Size computeDryLayout(covariant BoxConstraints constraints) {
+    final child = this.child;
+    if (child == null) return constraints.smallest;
+    var size = child.getDryLayout(_unbounded(constraints));
+    if (size.height > constraints.maxHeight) {
+      size = child.getDryLayout(constraints);
+    }
+    return constraints.constrain(size);
+  }
+
+  @override
+  void performLayout() {
+    final child = this.child;
+    if (child == null) {
+      size = constraints.smallest;
+      return;
+    }
+    child.layout(_unbounded(constraints), parentUsesSize: true);
+    if (child.size.height > constraints.maxHeight) {
+      child.layout(constraints, parentUsesSize: true);
+    }
+    size = constraints.constrain(child.size);
   }
 }

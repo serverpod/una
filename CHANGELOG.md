@@ -21,6 +21,17 @@
 
 ### Changed
 
+- **A scaffold's `footer` and `banner` are as tall as their content.**
+  They could be as tall as the screen, and a `Center`, an `Align`, a
+  `Container(alignment:)` or a plain `Column` in them took all of it: a
+  button meant to sit above the bottom bar landed in the middle of the
+  screen, or above its top, and the page was told the footer covered it.
+  Now such a footer sits right on the bar. One taller than the screen is
+  still held to it. A `bottomSheet`, `floatingActionButton` or
+  `bottomNavigationBar` whose child fills the screen is reported in debug
+  builds, with the fix (`floatingActionButtonLocation`, `footer`,
+  `mainAxisSize: MainAxisSize.min`); the bottom sheet keeps the screen's
+  height for an inline `UnaSheet`'s detents.
 - **A dialog on a phone floats.** It keeps 40 points from the sides and
   24 from the top and bottom (`UnaDialogTheme.insetPadding`, Flutter's
   default), with its corners, and takes the width inside that up to its
