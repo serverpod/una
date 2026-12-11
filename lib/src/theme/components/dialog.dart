@@ -26,6 +26,7 @@ class UnaDialogTheme with _$UnaDialogTheme {
     this.padding,
     this.gap,
     this.constraints,
+    this.insetPadding,
     this.border,
     this.shadows,
     this.filter,
@@ -94,6 +95,13 @@ class UnaDialogTheme with _$UnaDialogTheme {
   /// Constraints applied to the dialog’s layout. The theme's are a maximum
   /// width of 512, shadcn's `sm:max-w-lg`.
   final BoxConstraints? constraints;
+
+  /// The room kept clear between the dialog and the edges of the screen,
+  /// on top of the safe area: the dialog floats inside it, on a phone as
+  /// on a desktop. Defaults to 40 at the sides and 24 above and below,
+  /// Flutter's own; `EdgeInsets.zero` lets a phone's dialog reach both
+  /// sides.
+  final EdgeInsetsGeometry? insetPadding;
 
   /// The axis along which actions are arranged (horizontal or vertical).
   /// Follows the theme's form factor if not specified.

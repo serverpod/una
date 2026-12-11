@@ -803,6 +803,8 @@ Future<T?> showUnaCommandDialog<T>({
           style: UnaDialogTheme(
             alignment: Alignment.topCenter,
             constraints: const BoxConstraints(maxWidth: 448),
+            // Its margins are the padding above.
+            insetPadding: EdgeInsets.zero,
             borderRadius: radius,
             padding: EdgeInsets.zero,
             shadows: Shadows.none,

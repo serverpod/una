@@ -120,13 +120,14 @@ void main() {
       return (cancel.dy - delete.dy).abs() > 10;
     }
 
-    // A phone: a band across the screen, with nothing to round.
+    // A phone: a dialog that floats inside its inset, with its corners,
+    // as wide as the room it is given.
     _phone(tester);
     await tester.pumpWidget(app(FormFactor.mobile));
     await tester.pumpAndSettle();
     expect(stacked(), isTrue);
-    expect(tester.getSize(find.byType(BackdropSurface)).width, 390);
-    expect(_radius(tester), BorderRadius.zero);
+    expect(tester.getSize(find.byType(BackdropSurface)).width, 390 - 2 * 40);
+    expect(_radius(tester), isNot(BorderRadius.zero));
 
     // The desktop layout in the same narrow window.
     await tester.pumpWidget(app(FormFactor.desktop));
@@ -147,26 +148,49 @@ void main() {
     expect(_radius(tester), isNot(BorderRadius.zero));
   });
 
-  testWidgets('a dialog inside margins keeps its corners on a phone', (
+  testWidgets(
+    'a dialog inside margins keeps its corners and inset on a phone',
+    (
+      tester,
+    ) async {
+      _phone(tester);
+      await tester.pumpWidget(
+        const UnaApp(
+          formFactor: FormFactor.mobile,
+          home: Padding(
+            padding: EdgeInsets.all(16),
+            child: UnaDialog(title: Text('Floating')),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      // The room it was given, less its inset: every dialog on a phone is
+      // one width, whatever is in it.
+      expect(
+        tester.getSize(find.byType(BackdropSurface)).width,
+        390 - 2 * 16 - 2 * 40,
+      );
+      expect(_radius(tester), isNot(BorderRadius.zero));
+    },
+  );
+
+  testWidgets('a phone dialog reaches the sides only when asked to', (
     tester,
   ) async {
     _phone(tester);
     await tester.pumpWidget(
-      const UnaApp(
+      UnaApp(
         formFactor: FormFactor.mobile,
-        home: Padding(
-          padding: EdgeInsets.all(16),
-          child: UnaDialog(title: Text('Floating')),
+        theme: UnaThemeData(
+          primaryDialogTheme: const UnaDialogTheme(
+            insetPadding: EdgeInsets.zero,
+          ),
         ),
+        home: const UnaDialog(title: Text('Band')),
       ),
     );
     await tester.pumpAndSettle();
-    // As wide as its content, not as the room it was given.
-    expect(
-      tester.getSize(find.byType(BackdropSurface)).width,
-      lessThan(358),
-    );
-    expect(_radius(tester), isNot(BorderRadius.zero));
+    expect(tester.getSize(find.byType(BackdropSurface)).width, 390);
   });
 }
 

@@ -39,6 +39,7 @@ mixin _$UnaDialogTheme {
       padding: EdgeInsetsGeometry.lerp(a.padding, b.padding, t),
       gap: lerpDouble$(a.gap, b.gap, t),
       constraints: BoxConstraints.lerp(a.constraints, b.constraints, t),
+      insetPadding: EdgeInsetsGeometry.lerp(a.insetPadding, b.insetPadding, t),
       actionsAxis: t < 0.5 ? a.actionsAxis : b.actionsAxis,
       actionsMainAxisSize: t < 0.5
           ? a.actionsMainAxisSize
@@ -94,6 +95,7 @@ mixin _$UnaDialogTheme {
     EdgeInsetsGeometry? padding,
     double? gap,
     BoxConstraints? constraints,
+    EdgeInsetsGeometry? insetPadding,
     Axis? actionsAxis,
     MainAxisSize? actionsMainAxisSize,
     MainAxisAlignment? actionsMainAxisAlignment,
@@ -131,6 +133,7 @@ mixin _$UnaDialogTheme {
       padding: padding ?? _this.padding,
       gap: gap ?? _this.gap,
       constraints: constraints ?? _this.constraints,
+      insetPadding: insetPadding ?? _this.insetPadding,
       actionsAxis: actionsAxis ?? _this.actionsAxis,
       actionsMainAxisSize: actionsMainAxisSize ?? _this.actionsMainAxisSize,
       actionsMainAxisAlignment:
@@ -182,6 +185,7 @@ mixin _$UnaDialogTheme {
       padding: other.padding,
       gap: other.gap,
       constraints: other.constraints,
+      insetPadding: other.insetPadding,
       actionsAxis: other.actionsAxis,
       actionsMainAxisSize: other.actionsMainAxisSize,
       actionsMainAxisAlignment: other.actionsMainAxisAlignment,
@@ -233,6 +237,7 @@ mixin _$UnaDialogTheme {
         _other.padding == _this.padding &&
         _other.gap == _this.gap &&
         _other.constraints == _this.constraints &&
+        _other.insetPadding == _this.insetPadding &&
         _other.actionsAxis == _this.actionsAxis &&
         _other.actionsMainAxisSize == _this.actionsMainAxisSize &&
         _other.actionsMainAxisAlignment == _this.actionsMainAxisAlignment &&
@@ -274,6 +279,7 @@ mixin _$UnaDialogTheme {
       _this.padding,
       _this.gap,
       _this.constraints,
+      _this.insetPadding,
       _this.actionsAxis,
       _this.actionsMainAxisSize,
       _this.actionsMainAxisAlignment,

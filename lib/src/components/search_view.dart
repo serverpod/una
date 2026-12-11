@@ -103,6 +103,8 @@ Future<T?> showUnaSearch<T>({
           style: UnaDialogTheme(
             alignment: Alignment.topCenter,
             constraints: const BoxConstraints(maxWidth: 560),
+            // Its margins are the padding above.
+            insetPadding: EdgeInsets.zero,
             borderRadius: commandTheme.decoration?.border?.borderRadius
                 ?.resolve(
                   direction,

@@ -651,8 +651,8 @@ class UnaDialog extends StatelessWidget {
   final bool? scrollable;
 
   /// {@template UnaDialog.useSafeArea}
-  /// Whether to wrap the dialog in a SafeArea widget to avoid system UI
-  /// intrusions.
+  /// Whether the dialog keeps clear of system UI intrusions (a notch, the
+  /// home indicator), as well as of `UnaDialogTheme.insetPadding`.
   ///
   /// Defaults to true if not specified.
   /// {@endtemplate}
@@ -745,6 +745,10 @@ class UnaDialog extends StatelessWidget {
     final effectiveConstraints =
         effectiveDialogTheme.constraints ?? const BoxConstraints(maxWidth: 512);
 
+    final effectiveInsetPadding =
+        effectiveDialogTheme.insetPadding ??
+        const EdgeInsets.symmetric(horizontal: 40, vertical: 24);
+
     final effectiveBorder =
         effectiveDialogTheme.border ??
         Border.all(color: theme.colorScheme.border);
@@ -802,20 +806,15 @@ class UnaDialog extends StatelessWidget {
 
     final dialog = LayoutBuilder(
       builder: (context, available) {
-        // On a phone a dialog that has the whole width of the screen, and
-        // could take it, does: it is a band across the screen, with no
-        // corners to round. One that floats — on a wider screen, inside
-        // margins — is as wide as its content and keeps them.
-        final screenWidth = MediaQuery.sizeOf(context).width;
-        final edgeToEdge =
-            mobile &&
-            available.maxWidth >= screenWidth - .5 &&
-            screenWidth <= effectiveConstraints.maxWidth;
-        final constraints = edgeToEdge
+        // On a phone a dialog takes the width it is given, inside its
+        // inset and up to its maximum, so dialogs on one screen are one
+        // width and stacked actions have a width to fill. On a desktop it
+        // is as wide as its content.
+        final constraints = mobile && available.hasBoundedWidth
             ? effectiveConstraints.copyWith(
                 minWidth: math.max(
                   effectiveConstraints.minWidth,
-                  available.maxWidth,
+                  math.min(available.maxWidth, effectiveConstraints.maxWidth),
                 ),
               )
             : effectiveConstraints;
@@ -1001,13 +1000,8 @@ class UnaDialog extends StatelessWidget {
           ],
         );
 
-        if (effectiveUseSafeArea) {
-          widget = SafeArea(child: widget);
-        }
-
-        final surfaceRadius = edgeToEdge ? null : effectiveRadius;
-        if (surfaceRadius != null &&
-            LiquidGlass.isActive(context, effectiveDialogTheme.liquidGlass)) {
+        final surfaceRadius = effectiveRadius;
+        if (LiquidGlass.isActive(context, effectiveDialogTheme.liquidGlass)) {
           // The glass has its own tint, rim and shadow; the border stays as
           // padding only. It claims the route's entrance fade itself.
           return ConstrainedBox(
@@ -1032,7 +1026,7 @@ class UnaDialog extends StatelessWidget {
           child: BackdropSurface(
             filter: effectiveDialogTheme.filter,
             tintOpacity: effectiveBackgroundColor.a,
-            borderRadius: surfaceRadius ?? BorderRadius.zero,
+            borderRadius: surfaceRadius,
             // A filter is clipped, which would cut the shadow off; it is
             // painted outside the clip instead.
             shadow: effectiveDialogTheme.filter == null
@@ -1072,7 +1066,16 @@ class UnaDialog extends StatelessWidget {
           removeTop: true,
           removeRight: true,
           removeBottom: true,
-          child: dialog,
+          // The dialog floats inside its inset and clear of the system's
+          // intrusions, never under them.
+          child: effectiveUseSafeArea
+              ? SafeArea(
+                  minimum: effectiveInsetPadding.resolve(
+                    Directionality.of(context),
+                  ),
+                  child: dialog,
+                )
+              : Padding(padding: effectiveInsetPadding, child: dialog),
         ),
       ),
     );

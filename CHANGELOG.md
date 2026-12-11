@@ -21,6 +21,12 @@
 
 ### Changed
 
+- **A dialog on a phone floats.** It keeps 40 points from the sides and
+  24 from the top and bottom (`UnaDialogTheme.insetPadding`, Flutter's
+  default), with its corners, and takes the width inside that up to its
+  maximum, so every dialog on a phone is one width. It was a band across
+  the screen. `insetPadding: EdgeInsets.zero` gives the band back. The
+  safe area is kept around the dialog rather than inside it.
 - **`PhosphorIcons*.pictureInpicture` is `pictureInPicture`**, Phosphor's
   own name (`picture-in-picture`); the misspelling came from
   `phosphor_flutter`.
