@@ -1,5 +1,5 @@
-// GENERATED from the code points of phosphor_flutter 2.1.0. Do not edit by
-// hand.
+// GENERATED from the code points of phosphor_flutter 2.1.0, with Phosphor's
+// own names. Do not edit by hand.
 //
 // Phosphor Icons — https://phosphoricons.com
 // Copyright (c) 2020-2021 Phosphor Icons. MIT License; the full text is in
@@ -5372,7 +5372,7 @@ abstract final class PhosphorIconsDuotone {
     IconData(0xee26, fontFamily: _family, fontPackage: _package),
   );
 
-  static const pictureInpicture = PhosphorDuotoneIconData(
+  static const pictureInPicture = PhosphorDuotoneIconData(
     IconData(0xe64d, fontFamily: _family, fontPackage: _package),
     IconData(0xe64c, fontFamily: _family, fontPackage: _package),
   );

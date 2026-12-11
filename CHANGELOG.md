@@ -1,3 +1,22 @@
+## Unreleased
+
+### Fixed
+
+- **Even icons on macOS.** Phosphor's fonts wind the contours of many
+  glyphs both ways (in `arrowsCounterClockwise` one arrow runs clockwise
+  and the other counter-clockwise), and macOS font smoothing, which
+  emboldens text by pushing each contour out along its direction, pushed
+  the ones wound against the rest in: at small sizes the top arrow came out
+  at 0.78 of its line and the bottom one at 1.22. The bundled fonts now
+  wind every outer contour clockwise and every hole counter-clockwise, as
+  TrueType asks; no point moved, and nothing changes on other platforms.
+
+### Changed
+
+- **`PhosphorIcons*.pictureInpicture` is `pictureInPicture`**, Phosphor's
+  own name (`picture-in-picture`); the misspelling came from
+  `phosphor_flutter`.
+
 ## 0.1.3
 
 ### Fixed

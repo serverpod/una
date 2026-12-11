@@ -785,9 +785,9 @@ through `google_fonts`.
 The Phosphor icon fonts **are** bundled, in `fonts/phosphor/` (six weights,
 ~3 MB, declared under `flutter: fonts:` in `pubspec.yaml`), with the Dart
 constants in `lib/src/icons/phosphor_icons_*.dart` (`PhosphorIconsRegular`,
-`Bold`, `Fill`, `Light`, `Thin`, `Duotone`; 1512 icons each). They are copied
-unchanged from `phosphor_flutter` 2.1.0, and the constants are generated from
-its code points. Do not depend on that package: it declares its icons as
+`Bold`, `Fill`, `Light`, `Thin`, `Duotone`; 1512 icons each). They are
+`phosphor_flutter` 2.1.0's with their contours reoriented (see "Optical
+weight"), and the constants are generated from its code points. Do not depend on that package: it declares its icons as
 instances of a class that *extends `IconData`*, which Flutter made final in
 3.47, so it no longer compiles — and the analyzer does not report errors
 inside a dependency, so the first symptom is every `flutter test` failing to
@@ -835,6 +835,14 @@ weight, another font, at or above the reference — is a plain `Icon`.
 - The glyph is a leaf render object (`ThickenedGlyph`) built by
   `PhosphorIcon.build`: `find.byIcon` finds it once; `find.byType(Icon)`
   does not — use `find.bySubtype<Icon>()`.
+- **The bundled fonts' contours are reoriented** (outer clockwise, holes
+  counter-clockwise; `scripts/orient_phosphor_contours.py`, held by
+  `phosphor_contours_test.dart`). Phosphor's own wind many glyphs both
+  ways, and macOS font smoothing emboldens by pushing each contour out
+  along its direction, so a contour wound against the rest came out thin
+  (the arrows of `arrowsCounterClockwise` at 0.78 and 1.22 of their line,
+  at any size up to some hundred pixels). It is not pixel snapping: an
+  outline renderer of our own was built on that theory and taken out.
 - `test/src/icons/phosphor_icon_stroke_test.dart` measures the painted line
   with the real font at 32 device pixels per logical pixel (at a screen's
   density the figures differ per machine); `phosphor_icon_stroke_web_test.dart`
