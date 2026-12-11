@@ -17,6 +17,7 @@ import 'package:una/src/utils/dashed_rrect_painter.dart';
 import 'package:una/src/utils/debug_check.dart';
 import 'package:una/src/utils/haptics.dart';
 import 'package:una/src/utils/long_press_taken.dart';
+import 'package:una/src/utils/motion_color.dart';
 import 'package:una/src/utils/shadow.dart';
 
 part 'board_column.dart';

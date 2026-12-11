@@ -337,35 +337,45 @@ class _BoardColumnState<T extends Object> extends State<_BoardColumnView<T>> {
 
     final surface = ValueListenableBuilder<_ColumnMood>(
       valueListenable: _mood,
-      builder: (context, mood, child) {
-        return AnimatedContainer(
+      // Fill and outline cross-fade premultiplied: the column colours are
+      // washes, and `Color.lerp` between washes of different alpha flashes.
+      builder: (context, mood, child) => AnimatedColorBuilder(
+        duration: style.fade,
+        curve: style.fadeCurve,
+        color: switch (mood) {
+          _ColumnMood.idle => style.columnColor,
+          _ColumnMood.target => style.targetColumnColor,
+          _ColumnMood.refused => style.refusedColumnColor,
+        },
+        builder: (context, fill, child) => AnimatedColorBuilder(
           duration: style.fade,
           curve: style.fadeCurve,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(
-            borderRadius: style.columnRadius,
-            color: switch (mood) {
-              _ColumnMood.idle => style.columnColor,
-              _ColumnMood.target => style.targetColumnColor,
-              _ColumnMood.refused => style.refusedColumnColor,
-            },
-          ),
-          // In the foreground, so the outline costs the content no room
-          // and changing its width moves nothing.
-          foregroundDecoration: BoxDecoration(
-            borderRadius: style.columnRadius,
-            border: Border.all(
-              color: switch (mood) {
-                _ColumnMood.idle => style.columnBorderColor,
-                _ColumnMood.target => style.targetColumnBorderColor,
-                _ColumnMood.refused => style.refusedColumnBorderColor,
-              },
-              width: mood == _ColumnMood.idle ? 1 : 1.5,
+          color: switch (mood) {
+            _ColumnMood.idle => style.columnBorderColor,
+            _ColumnMood.target => style.targetColumnBorderColor,
+            _ColumnMood.refused => style.refusedColumnBorderColor,
+          },
+          builder: (context, border, child) => Container(
+            clipBehavior: Clip.antiAlias,
+            decoration: BoxDecoration(
+              borderRadius: style.columnRadius,
+              color: fill,
             ),
+            // In the foreground, so the outline costs the content no room
+            // and changing its width moves nothing.
+            foregroundDecoration: BoxDecoration(
+              borderRadius: style.columnRadius,
+              border: Border.all(
+                color: border ?? const Color(0x00000000),
+                width: mood == _ColumnMood.idle ? 1 : 1.5,
+              ),
+            ),
+            child: child,
           ),
           child: child,
-        );
-      },
+        ),
+        child: child,
+      ),
       child: Column(
         mainAxisSize: shrinkWrap ? MainAxisSize.min : MainAxisSize.max,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -427,20 +437,24 @@ class _BoardColumnHeader<T> extends StatelessWidget {
                   ),
                   if (column.showCount) ...[
                     const SizedBox(width: 8),
-                    AnimatedContainer(
+                    AnimatedColorBuilder(
                       duration: style.fade,
                       curve: style.fadeCurve,
-                      constraints: const BoxConstraints(
-                        minWidth: 22,
-                        minHeight: 22,
-                      ),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 6,
-                        vertical: 3,
-                      ),
-                      decoration: ShapeDecoration(
-                        shape: const StadiumBorder(),
-                        color: full ? style.fullCountColor : style.countColor,
+                      color: full ? style.fullCountColor : style.countColor,
+                      builder: (context, color, child) => Container(
+                        constraints: const BoxConstraints(
+                          minWidth: 22,
+                          minHeight: 22,
+                        ),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 6,
+                          vertical: 3,
+                        ),
+                        decoration: ShapeDecoration(
+                          shape: const StadiumBorder(),
+                          color: color,
+                        ),
+                        child: child,
                       ),
                       child: Text(
                         limit == null ? '$count' : '$count/$limit',

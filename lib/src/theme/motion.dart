@@ -292,15 +292,17 @@ class Motion {
 
   /// The motion to animate with at [context]: the theme's, or its
   /// [reduce]d form when the platform asks for reduced motion
-  /// (`MediaQuery.disableAnimationsOf`).
+  /// (Android's Remove animations, `MediaQuery.disableAnimationsOf`, or
+  /// iOS's Reduce Motion, `MediaQuery.reduceMotionOf`).
   ///
   /// Every component reads its motion through this, never from the style
   /// directly, so the accessibility setting is honoured in one place.
   static Motion of(BuildContext context) {
     final motion = UnaTheme.of(context).motion;
-    return MediaQuery.maybeDisableAnimationsOf(context) ?? false
-        ? motion.reduce()
-        : motion;
+    final reduce =
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ||
+        (MediaQuery.maybeReduceMotionOf(context) ?? false);
+    return reduce ? motion.reduce() : motion;
   }
 
   /// The duration of a quick change: a hover colour, a press, a small fade.

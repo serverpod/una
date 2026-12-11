@@ -10,6 +10,14 @@
   at 0.78 of its line and the bottom one at 1.22. The bundled fonts now
   wind every outer contour clockwise and every hole counter-clockwise, as
   TrueType asks; no point moved, and nothing changes on other platforms.
+- **iOS's Reduce Motion is honoured** (#11). `Motion.of` reduces motion
+  for `MediaQuery.reduceMotion` as well as Android's `disableAnimations`,
+  and so do page transitions and the theme's cross-fade. The typing
+  indicator and the Liquid Glass slider thumb read `Motion.of`, so they
+  stand still under `Motion.none` too. A scroll area's edge shadows and
+  the sidebar rail's hover line fade on the theme's motion, the rail's
+  line and a board column's fill, outline and count without the grey
+  flash of `Color.lerp` between washes.
 
 ### Changed
 

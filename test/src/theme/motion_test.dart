@@ -221,30 +221,37 @@ void main() {
       expect(style.forFormFactor(FormFactor.mobile).motion, Motion.calm);
     });
 
-    testWidgets('Motion.of honours reduced motion', (tester) async {
-      late Motion plain;
-      late Motion reduced;
-      await tester.pumpWidget(
-        UnaApp(
-          home: Builder(
-            builder: (context) {
-              plain = Motion.of(context);
-              return MediaQuery(
-                data: MediaQuery.of(context).copyWith(disableAnimations: true),
-                child: Builder(
-                  builder: (context) {
-                    reduced = Motion.of(context);
-                    return const SizedBox();
-                  },
-                ),
-              );
-            },
+    // Android's Remove animations and iOS's Reduce Motion alike.
+    for (final (name, ask)
+        in <(String, MediaQueryData Function(MediaQueryData))>[
+          ('disableAnimations', (d) => d.copyWith(disableAnimations: true)),
+          ('reduceMotion', (d) => d.copyWith(reduceMotion: true)),
+        ]) {
+      testWidgets('Motion.of honours $name', (tester) async {
+        late Motion plain;
+        late Motion reduced;
+        await tester.pumpWidget(
+          UnaApp(
+            home: Builder(
+              builder: (context) {
+                plain = Motion.of(context);
+                return MediaQuery(
+                  data: ask(MediaQuery.of(context)),
+                  child: Builder(
+                    builder: (context) {
+                      reduced = Motion.of(context);
+                      return const SizedBox();
+                    },
+                  ),
+                );
+              },
+            ),
           ),
-        ),
-      );
-      expect(plain, Motion.lively);
-      expect(reduced, Motion.lively.reduce());
-      expect(reduced.reduced, isTrue);
-    });
+        );
+        expect(plain, Motion.lively);
+        expect(reduced, Motion.lively.reduce());
+        expect(reduced.reduced, isTrue);
+      });
+    }
   });
 }

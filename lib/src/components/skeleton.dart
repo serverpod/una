@@ -137,7 +137,7 @@ class UnaSkeleton extends StatelessWidget {
   /// Whether the skeleton moves, defaults to `true`.
   ///
   /// It never moves when the platform asks for reduced motion
-  /// (`MediaQuery.disableAnimationsOf`) or the theme's motion is switched
+  /// (`Motion.of(context).reduced`) or the theme's motion is switched
   /// off. Set it to `false` in tests and goldens, where a running animation
   /// would be a source of flake.
   /// {@endtemplate}

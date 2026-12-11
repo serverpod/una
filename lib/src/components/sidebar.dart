@@ -1169,11 +1169,10 @@ class _SidebarRailState extends State<_SidebarRail> {
       onHover: (value) => setState(() => hovered = value),
       onTap: scope.toggle,
       child: Center(
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 100),
+        child: SizedBox(
           width: 2,
           height: double.infinity,
-          color: hovered ? borderColor : const Color(0x00000000),
+          child: AnimatedFill(color: hovered ? borderColor : null),
         ),
       ),
     );

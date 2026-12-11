@@ -27,7 +27,9 @@ motion for part of the app, re-theme that subtree.
 
 Read it with `Motion.of(context)`, never `UnaTheme.of(context).motion`.
 `of` returns the reduced form (`motion.reduce()`) when the platform asks
-for reduced motion (`MediaQuery.disableAnimationsOf`): springs become
+for reduced motion (Android's Remove animations,
+`MediaQuery.disableAnimationsOf`, or iOS's Reduce Motion,
+`MediaQuery.reduceMotionOf`): springs become
 instant, nothing scales, stretches or travels, and every fade is `fast`
 on `standard`.
 

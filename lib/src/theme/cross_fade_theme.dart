@@ -27,7 +27,8 @@ import 'package:una/src/theme/theme.dart';
 ///   being dragged. The first of them fades; while they keep coming the
 ///   theme follows the pointer directly.
 ///
-/// With `MediaQuery.disableAnimations` nothing fades.
+/// With `MediaQuery.disableAnimations` or `MediaQuery.reduceMotion`
+/// nothing fades.
 class UnaCrossFadeTheme extends StatefulWidget {
   /// Creates a theme that cross-fades when [data] changes.
   const UnaCrossFadeTheme({
@@ -94,7 +95,8 @@ class _CrossFadeThemeState extends State<UnaCrossFadeTheme>
     if (fade == null ||
         streaming ||
         widget.duration <= Duration.zero ||
-        (MediaQuery.maybeDisableAnimationsOf(context) ?? false)) {
+        (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ||
+        (MediaQuery.maybeReduceMotionOf(context) ?? false)) {
       return;
     }
     // What is on screen now — the frame painted under the old theme, with

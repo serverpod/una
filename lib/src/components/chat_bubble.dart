@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:una/src/i18n/localizations_delegate.dart';
+import 'package:una/src/theme/motion.dart';
 import 'package:una/src/theme/theme.dart';
 import 'package:una/src/utils/spring_size.dart';
 
@@ -193,7 +194,9 @@ class _TypingIndicatorState extends State<UnaTypingIndicator>
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (MediaQuery.disableAnimationsOf(context)) {
+    // Never-ending motion is what reduced motion (and `Motion.none`) asks
+    // to be spared, as a skeleton's shimmer is.
+    if (Motion.of(context).reduced) {
       _controller.stop();
     } else if (!_controller.isAnimating) {
       _controller.repeat();

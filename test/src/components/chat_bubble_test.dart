@@ -913,22 +913,27 @@ void main() {
       expect(tester.binding.hasScheduledFrame, isTrue);
     });
 
-    testWidgets('stands still when animations are disabled', (tester) async {
-      await pumpUna(
-        tester,
-        const MediaQuery(
-          data: MediaQueryData(disableAnimations: true),
-          child: Center(child: UnaTypingIndicator()),
-        ),
-      );
-      final before = [for (final dot in dots(tester)) dot.a];
-      await tester.pump(const Duration(milliseconds: 300));
-      await tester.pump(const Duration(milliseconds: 300));
-      expect([for (final dot in dots(tester)) dot.a], before);
-      // Nothing left ticking.
-      expect(tester.binding.hasScheduledFrame, isFalse);
-      expect(dots(tester), hasLength(3));
-    });
+    for (final (name, data) in const [
+      ('animations are disabled', MediaQueryData(disableAnimations: true)),
+      ('motion is reduced', MediaQueryData(reduceMotion: true)),
+    ]) {
+      testWidgets('stands still when $name', (tester) async {
+        await pumpUna(
+          tester,
+          MediaQuery(
+            data: data,
+            child: const Center(child: UnaTypingIndicator()),
+          ),
+        );
+        final before = [for (final dot in dots(tester)) dot.a];
+        await tester.pump(const Duration(milliseconds: 300));
+        await tester.pump(const Duration(milliseconds: 300));
+        expect([for (final dot in dots(tester)) dot.a], before);
+        // Nothing left ticking.
+        expect(tester.binding.hasScheduledFrame, isFalse);
+        expect(dots(tester), hasLength(3));
+      });
+    }
 
     testWidgets('starts again when animations are re-enabled', (tester) async {
       Widget build({required bool disabled}) => MediaQuery(

@@ -1,4 +1,5 @@
 import 'package:flutter/widgets.dart';
+import 'package:una/src/theme/motion.dart';
 import 'package:una/src/theme/theme.dart';
 import 'package:una/src/utils/debug_check.dart';
 
@@ -226,7 +227,8 @@ class _ScrollAreaState extends State<UnaScrollArea> {
     return IgnorePointer(
       child: AnimatedOpacity(
         opacity: (start ? _contentBefore : _contentAfter) ? 1 : 0,
-        duration: const Duration(milliseconds: 150),
+        duration: Motion.of(context).fast,
+        curve: Motion.of(context).standard,
         child: Container(
           width: vertical ? null : widget.edgeShadowExtent,
           height: vertical ? widget.edgeShadowExtent : null,

@@ -8,6 +8,7 @@ import 'package:liquid_glass_widgets/theme/glass_theme_helpers.dart' as lg;
 import 'package:liquid_glass_widgets/utils/draggable_indicator_physics.dart';
 import 'package:liquid_glass_widgets/widgets/shared/glass_effect.dart' as lg;
 import 'package:una/src/liquid_glass/liquid_glass.dart';
+import 'package:una/src/theme/motion.dart';
 import 'package:una/src/theme/theme.dart';
 import 'package:una/src/utils/haptics.dart';
 import 'package:una/src/utils/shadow.dart';
@@ -171,7 +172,7 @@ class _LiquidGlassSliderThumbState extends State<LiquidGlassSliderThumb>
   @override
   void didUpdateWidget(LiquidGlassSliderThumb oldWidget) {
     super.didUpdateWidget(oldWidget);
-    final still = MediaQuery.disableAnimationsOf(context);
+    final still = Motion.of(context).reduced;
     if (widget.pressed != oldWidget.pressed) {
       if (still) {
         _scale.value = _thickness.value = widget.pressed ? 1 : 0;

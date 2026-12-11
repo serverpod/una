@@ -102,12 +102,9 @@ class UnaPageRoute<T> extends PageRoute<T> {
     if (context == null) return null;
     final motion = UnaTheme.maybeOf(context, listen: false)?.motion;
     if (motion == null) return null;
+    final data = context.getInheritedWidgetOfExactType<MediaQuery>()?.data;
     final reduce =
-        context
-            .getInheritedWidgetOfExactType<MediaQuery>()
-            ?.data
-            .disableAnimations ??
-        false;
+        data != null && (data.disableAnimations || data.reduceMotion);
     return reduce ? motion.reduce() : motion;
   }
 
