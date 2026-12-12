@@ -505,7 +505,18 @@ class ExamplePreview extends StatelessWidget {
             constraints: BoxConstraints(
               minHeight: math.max(0, minHeight - vertical),
             ),
-            child: Center(child: child),
+            // The page's insets (its bars, the safe area) are not the
+            // preview's: a card in the middle of the page lies under
+            // neither, and a scroll view in an example would keep room for
+            // them all the same, as a chat list does at its end.
+            child: MediaQuery.removePadding(
+              context: context,
+              removeLeft: true,
+              removeTop: true,
+              removeRight: true,
+              removeBottom: true,
+              child: Center(child: child),
+            ),
           ),
         ),
       ),

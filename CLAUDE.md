@@ -2273,6 +2273,10 @@ images (`example/assets/images/`) come from its designs.
   or two. On a phone the sidebar is a sheet whose route keeps the
   `UnaSidebar` it opened with, so its content listens to the screen's state
   (`_sidebarRevision`) rather than being rebuilt from above.
+- **A preview is not under the page's bars**: `ExamplePreview` removes
+  the `MediaQuery` padding around an example, or a scroll view in it keeps
+  room for bars it does not touch (a chat list on a phone stopped a bottom
+  bar's height short of its end; `docs_preview_insets_test.dart`).
 - Slugs, example ids and directory names use the widget's current name
   (`text_field`, not `input`); a half-renamed page shows "Missing source
   asset" in its Code tab.
