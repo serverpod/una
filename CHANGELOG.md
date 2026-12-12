@@ -1,4 +1,8 @@
-## Unreleased
+## 0.1.4
+
+Two changes need an edit in an app that used them: `UnaChatList` has no
+`scrollController` any more, and `pictureInpicture` is spelled
+`pictureInPicture`.
 
 ### Added
 
@@ -34,28 +38,6 @@
   (`atEnd`, `unseenCount`, `scrollToEnd`, `scrollTo`). `scrollToEnd` now
   completes with whether it got there. A message that is scrolled to
   keeps the gap above it, which is part of it.
-
-### Fixed
-
-- **Even icons on macOS.** Phosphor's fonts wind the contours of many
-  glyphs both ways (in `arrowsCounterClockwise` one arrow runs clockwise
-  and the other counter-clockwise), and macOS font smoothing, which
-  emboldens text by pushing each contour out along its direction, pushed
-  the ones wound against the rest in: at small sizes the top arrow came out
-  at 0.78 of its line and the bottom one at 1.22. The bundled fonts now
-  wind every outer contour clockwise and every hole counter-clockwise, as
-  TrueType asks; no point moved, and nothing changes on other platforms.
-- **iOS's Reduce Motion is honoured** (#11). `Motion.of` reduces motion
-  for `MediaQuery.reduceMotion` as well as Android's `disableAnimations`,
-  and so do page transitions and the theme's cross-fade. The typing
-  indicator and the Liquid Glass slider thumb read `Motion.of`, so they
-  stand still under `Motion.none` too. A scroll area's edge shadows and
-  the sidebar rail's hover line fade on the theme's motion, the rail's
-  line and a board column's fill, outline and count without the grey
-  flash of `Color.lerp` between washes.
-
-### Changed
-
 - **A scaffold's `footer` and `banner` are as tall as their content.**
   They could be as tall as the screen, and a `Center`, an `Align`, a
   `Container(alignment:)` or a plain `Column` in them took all of it: a
@@ -76,6 +58,25 @@
 - **`PhosphorIcons*.pictureInpicture` is `pictureInPicture`**, Phosphor's
   own name (`picture-in-picture`); the misspelling came from
   `phosphor_flutter`.
+
+### Fixed
+
+- **Even icons on macOS.** Phosphor's fonts wind the contours of many
+  glyphs both ways (in `arrowsCounterClockwise` one arrow runs clockwise
+  and the other counter-clockwise), and macOS font smoothing, which
+  emboldens text by pushing each contour out along its direction, pushed
+  the ones wound against the rest in: at small sizes the top arrow came out
+  at 0.78 of its line and the bottom one at 1.22. The bundled fonts now
+  wind every outer contour clockwise and every hole counter-clockwise, as
+  TrueType asks; no point moved, and nothing changes on other platforms.
+- **iOS's Reduce Motion is honoured** (#11). `Motion.of` reduces motion
+  for `MediaQuery.reduceMotion` as well as Android's `disableAnimations`,
+  and so do page transitions and the theme's cross-fade. The typing
+  indicator and the Liquid Glass slider thumb read `Motion.of`, so they
+  stand still under `Motion.none` too. A scroll area's edge shadows and
+  the sidebar rail's hover line fade on the theme's motion, the rail's
+  line and a board column's fill, outline and count without the grey
+  flash of `Color.lerp` between washes.
 
 ## 0.1.3
 

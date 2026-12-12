@@ -3,7 +3,7 @@ description: >-
   A themeable Flutter design system: 100+ widgets, frosted-glass surfaces,
   desktop and phone metrics in one theme, Liquid Glass on iOS and macOS,
   and no Material dependency.
-version: 0.1.3
+version: 0.1.4
 homepage: https://una.serverpod.dev/
 repository: https://github.com/serverpod/una
 issue_tracker: https://github.com/serverpod/una/issues
