@@ -1,3 +1,17 @@
+## Unreleased
+
+### Fixed
+
+- **A whole code pasted or autofilled over a filled `UnaOtpField`.** Where
+  the new code started or ended with the digit already in the slot, that
+  digit was taken for the old one and dropped: `123456` over a slot holding
+  a `1` came out as `23456`, shifted by one.
+- **A cleared `UnaOtpField` stays clear in a browser.** In an
+  `AutofillGroup`, a code that was cleared while the field did not have the
+  focus (disabled while the code was checked, then refused) could get its
+  last digit back, with the focus moved to the second slot: Flutter's web
+  engine took the old digit for the browser's autofill.
+
 ## 0.1.4
 
 Two changes need an edit in an app that used them: `UnaChatList` has no

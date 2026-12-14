@@ -1842,6 +1842,13 @@ skill's `guides/keyboard.md` is the app-side story.
   `UnaPopover(requestFocus: false)` sharing the field's `groupId`, rows under
   `ExcludeFocus`, a highlighted index driven by the arrows, the highlight
   following the pointer on `onHover`, not `onEnter` (`UnaAutocomplete`).
+- **In an `AutofillGroup` on the web, a field changed without the focus
+  can be changed back.** The engine keeps an input per field, hears of no
+  change to one that has no connection, and when the next field in the
+  group takes the focus reads the old text there as the browser's
+  autofill. `UnaOtpField` refuses such an echo in an input formatter
+  (`isEcho`): the controller's listener reports an edit before `onChanged`
+  runs, so there is too late.
 - A text field's semantics node does not merge into an enclosing
   `Semantics`.
 - `TextSelectionControls.getHandleSize` is told neither the handle type nor

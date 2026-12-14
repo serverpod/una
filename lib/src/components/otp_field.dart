@@ -216,6 +216,10 @@ class _OtpFieldState extends State<UnaOtpField> {
 
   bool _syncScheduled = false;
 
+  /// By slot, the character [_show] took out of it while it did not have the
+  /// focus: what [isEcho] looks for.
+  final _replaced = <int, String>{};
+
   /// The number of registered [UnaOtpFieldGroup]s.
   int groups = 0;
 
@@ -382,8 +386,11 @@ class _OtpFieldState extends State<UnaOtpField> {
     _silent = true;
     for (var i = 0; i < registeredOTPs.length && i < padded.length; i++) {
       final text = padded[i] == ' ' ? kInvisibleCharCode : padded[i];
-      final controller = registeredOTPs[i].controller;
-      if (controller.text != text) controller.text = text;
+      final (:focusNode, :controller) = registeredOTPs[i];
+      if (controller.text == text) continue;
+      final replaced = _characterOf(controller);
+      if (!focusNode.hasFocus && replaced.isNotEmpty) _replaced[i] = replaced;
+      controller.text = text;
     }
     _silent = false;
     _shown = padded;
@@ -418,6 +425,23 @@ class _OtpFieldState extends State<UnaOtpField> {
     );
     if (focusedSlotIndex == 0) return;
     jumpToSlot(focusedSlotIndex - 1, clear: clear);
+  }
+
+  /// Whether an edit that puts [text] into the slot at [index] only brings
+  /// back what the value has since replaced.
+  ///
+  /// In an [AutofillGroup] the web engine keeps an input per field and does
+  /// not hear of a change to one without the focus. The next time a field in
+  /// the group takes the focus, it reads the old character there as the
+  /// browser's autofill and reports it: a code cleared while the field was
+  /// disabled had its last digit back.
+  bool isEcho(int index, String text) {
+    if (registeredOTPs[index].focusNode.hasFocus) {
+      _replaced.remove(index);
+      return false;
+    }
+    final character = text.replaceAll(kInvisibleCharCode, '');
+    return character.isNotEmpty && _replaced[index] == character;
   }
 
   /// Writes [code] into the slots, one character each, starting at the slot
@@ -672,6 +696,40 @@ class _OtpFieldSlotState extends State<UnaOtpFieldSlot> {
       controller: controller,
     );
     focusNode.addListener(_syncRing);
+  }
+
+  /// Refuses an echo before it is in the slot, where it would be reported.
+  late final _echoFormatter = TextInputFormatter.withFunction(
+    (oldValue, newValue) =>
+        otpProvider.isEcho(index, newValue.text) ? oldValue : newValue,
+  );
+
+  /// What an edit that left [text] in the slot added to it. In a slot that
+  /// already held a character, the platform sends that character too, before
+  /// or after the new ones, unless the edit replaced it.
+  String _addedTo(TextEditingValue previous, String text) {
+    final held = previous.text.replaceAll(kInvisibleCharCode, '');
+    if (held.isEmpty || text.length <= held.length) return text;
+
+    // The character was selected, so it is gone, even where the new text
+    // happens to start or end with the same one.
+    final selection = previous.selection;
+    if (selection.isValid && !selection.isCollapsed) return text;
+
+    // An autofilled code replaces the text with nothing selected. With
+    // exactly a code's length it is one, unless all it adds is one key.
+    final length = text.characters.length;
+    if (length == otpProvider.widget.maxLength &&
+        length - held.characters.length > 1) {
+      return text;
+    }
+
+    final after = text.startsWith(held) ? text.substring(held.length) : null;
+    final before = text.endsWith(held)
+        ? text.substring(0, text.length - held.length)
+        : null;
+    final caretAtStart = selection.isValid && selection.baseOffset == 0;
+    return (caretAtStart ? before ?? after : after ?? before) ?? text;
   }
 
   /// The ring the strip should paint over the neighbours while this slot is
@@ -932,20 +990,9 @@ class _OtpFieldSlotState extends State<UnaOtpFieldSlot> {
         final hasBeenFormatted = formattedValue.text != sanitizedV;
         sanitizedV = formattedValue.text;
 
-        final previousText = controller.previousValue?.text ?? '';
-        // In a slot that already held a character, what counts is what
-        // was added to it, before or after.
-        final held = previousText.replaceAll(kInvisibleCharCode, '');
-        if (held.isNotEmpty && sanitizedV.length > held.length) {
-          if (sanitizedV.startsWith(held)) {
-            sanitizedV = sanitizedV.substring(held.length);
-          } else if (sanitizedV.endsWith(held)) {
-            sanitizedV = sanitizedV.substring(
-              0,
-              sanitizedV.length - held.length,
-            );
-          }
-        }
+        final previous = controller.previousValue ?? TextEditingValue.empty;
+        final previousText = previous.text;
+        sanitizedV = _addedTo(previous, sanitizedV);
 
         if (sanitizedV.characters.length > 1) {
           // A pasted or autofilled code. A whole one starts at the first
@@ -975,6 +1022,7 @@ class _OtpFieldSlotState extends State<UnaOtpFieldSlot> {
         }
       },
       autofillHints: otpProvider.widget.autofillHints,
+      inputFormatters: [_echoFormatter],
       maxLength: otpProvider.widget.maxLength + 1,
       maxLengthEnforcement: MaxLengthEnforcement.truncateAfterCompositionEnds,
       padding: effectivePadding,

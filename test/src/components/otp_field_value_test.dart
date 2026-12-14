@@ -214,6 +214,68 @@ void main() {
       expect(changes, ['482913']);
     });
 
+    testWidgets('a whole code replaces a filled slot it shares a digit with', (
+      tester,
+    ) async {
+      // The platform sends the slot's whole new text. Select all and paste,
+      // autofill, and a paste beside the old digit all have to end up the
+      // same, whether the code starts or ends with the digit in the slot.
+      const all = TextSelection(baseOffset: 0, extentOffset: 1);
+      const start = TextSelection.collapsed(offset: 0);
+      const end = TextSelection.collapsed(offset: 1);
+      for (final (code, selection, text) in [
+        ('123456', all, '123456'),
+        ('234561', all, '234561'),
+        ('123456', end, '123456'),
+        ('234561', end, '234561'),
+        ('123456', end, '1123456'),
+        ('234561', end, '1234561'),
+        ('123456', start, '1234561'),
+        ('234561', start, '2345611'),
+      ]) {
+        await tester.pumpWidget(const SizedBox.shrink());
+        await pumpUna(
+          tester,
+          const Center(
+            child: UnaOtpField(
+              maxLength: 6,
+              initialValue: '187654',
+              children: _slots,
+            ),
+          ),
+        );
+        await tester.showKeyboard(_slot(0));
+        await tester.pump();
+        _editable(tester, 0).controller.selection = selection;
+        await tester.pump();
+        tester.testTextInput.enterText(text);
+        await tester.pump();
+        await tester.pump();
+        expect(_shown(tester), code, reason: '$text after $selection');
+        expect(_focused(tester), 5);
+      }
+    });
+
+    testWidgets('two slots: a key beside the old digit is still one key', (
+      tester,
+    ) async {
+      await pumpUna(
+        tester,
+        const Center(
+          child: UnaOtpField(
+            maxLength: 2,
+            initialValue: '12',
+            children: [UnaOtpFieldSlot(), UnaOtpFieldSlot()],
+          ),
+        ),
+      );
+      await _type(tester, 0, '13');
+      expect(
+        [for (var i = 0; i < 2; i++) _editable(tester, i).controller.text],
+        ['3', '2'],
+      );
+    });
+
     testWidgets('a shorter paste fills from the slot it was put in', (
       tester,
     ) async {
@@ -473,6 +535,58 @@ void main() {
       await _type(tester, 2, '${_invisible}1');
       expect(_shown(tester), '901   ');
       expect(changes, ['901   ']);
+    });
+
+    testWidgets('a digit the browser reports after it was cleared is dropped', (
+      tester,
+    ) async {
+      final code = ValueNotifier('123456');
+      addTearDown(code.dispose);
+      final changes = <String>[];
+      await pumpUna(
+        tester,
+        Center(
+          child: ValueListenableBuilder(
+            valueListenable: code,
+            builder: (context, value, _) => UnaOtpField(
+              maxLength: 6,
+              value: value,
+              onChanged: (value) {
+                changes.add(value);
+                code.value = value;
+              },
+              children: _slots,
+            ),
+          ),
+        ),
+      );
+      code.value = '';
+      await tester.pump();
+      await tester.showKeyboard(_slot(0));
+      await tester.pump();
+
+      // What the web engine sends to a field of an AutofillGroup whose input
+      // still holds the old digit.
+      EditableTextState slot(int index) => tester.state(_slot(index));
+      slot(5).autofill(const TextEditingValue(text: '6'));
+      await tester.pump();
+      await tester.pump();
+      expect(_shown(tester), '      ');
+      expect(_focused(tester), 0);
+      expect(changes, isEmpty);
+
+      // A code that is really filled in is taken, in any slot.
+      slot(5).autofill(const TextEditingValue(text: '654321'));
+      await tester.pump();
+      await tester.pump();
+      expect(_shown(tester), '654321');
+      expect(changes, ['654321']);
+
+      // And the same digit can be typed again.
+      code.value = '';
+      await tester.pump();
+      await _type(tester, 5, '1');
+      expect(_shown(tester), '     1');
     });
 
     testWidgets('value and initialValue together are refused', (tester) async {
