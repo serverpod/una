@@ -11,6 +11,10 @@
   focus (disabled while the code was checked, then refused) could get its
   last digit back, with the focus moved to the second slot: Flutter's web
   engine took the old digit for the browser's autofill.
+- **The first slot of a `UnaOtpFieldGroup` draws its left edge as themed.**
+  It was always a 1-pixel line in `colorScheme.input`, whatever border
+  `UnaOtpFieldTheme.decoration` or the slot's own `decoration` gave the
+  other edges.
 
 ## 0.1.4
 

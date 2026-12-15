@@ -9,9 +9,12 @@ import 'package:una/src/components/otp_field.dart';
 import 'package:una/src/components/text_field.dart';
 import 'package:una/src/icons/phosphor_icons.dart';
 import 'package:una/src/theme/color_scheme/graphite.dart';
+import 'package:una/src/theme/components/decorator.dart';
+import 'package:una/src/theme/components/otp_field.dart';
 import 'package:una/src/theme/data.dart';
 import 'package:una/src/theme/style.dart';
 import 'package:una/src/theme/theme.dart';
+import 'package:una/src/utils/border.dart';
 
 void main() {
   // Helper method to create a test widget wrapped in UnaApp and Scaffold
@@ -236,6 +239,47 @@ void main() {
         expect(input.decoration?.disableSecondaryBorder, isNot(true));
       },
     );
+
+    testWidgets('the first slot of a group draws its left edge as themed', (
+      tester,
+    ) async {
+      const color = Color(0xFFFF0000);
+      await tester.pumpWidget(
+        createTestWidget(
+          strip,
+          theme: UnaThemeData(
+            otpFieldTheme: UnaOtpFieldTheme(
+              decoration: UnaDecoration(
+                border: UnaBorder.all(color: color, width: 4),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      UnaBorderSide? leftOf(int slot) => tester
+          .widget<UnaTextField>(
+            find.descendant(
+              of: find.byType(UnaOtpFieldSlot).at(slot),
+              matching: find.byType(UnaTextField),
+            ),
+          )
+          .decoration
+          ?.border
+          ?.left;
+
+      // Slots 0 and 3 start a group. The left edge used to be a 1px line in
+      // `colorScheme.input`, whatever the theme said.
+      for (final slot in [0, 3]) {
+        expect(leftOf(slot)?.color, color);
+        expect(leftOf(slot)?.width, 4);
+      }
+      // The others share the edge with the slot before them.
+      expect(leftOf(1)?.width, 0);
+      // `Border` paints a radius only over sides of one colour.
+      expect(leftOf(1)?.color, color);
+    });
   });
 
   testWidgets('slots grow with the text scale', (tester) async {

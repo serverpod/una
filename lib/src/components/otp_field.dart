@@ -855,6 +855,11 @@ class _OtpFieldSlotState extends State<UnaOtpFieldSlot> {
         .merge(theme.otpFieldTheme.decoration)
         .merge(widget.decoration);
 
+    // `first:border-l`: the first slot of a group draws its left edge like
+    // the edges the decoration gives it.
+    final leftEdge =
+        mergedDecoration.border?.left ?? mergedDecoration.border?.right;
+
     final effectiveDecoration = mergedDecoration.merge(
       UnaDecoration(
         border: UnaBorder(
@@ -863,8 +868,8 @@ class _OtpFieldSlotState extends State<UnaOtpFieldSlot> {
           // colour-uniform sides before it will paint a radius, and only the
           // ends of the strip are rounded.
           left: UnaBorderSide(
-            color: theme.colorScheme.input,
-            width: isFirstInGroup ? 1 : 0,
+            color: leftEdge?.color ?? theme.colorScheme.input,
+            width: isFirstInGroup ? leftEdge?.width ?? 1 : 0,
           ),
         ),
         focusedBorder: UnaBorder(borderRadius: effectiveRadius),
