@@ -11,6 +11,14 @@
   focus (disabled while the code was checked, then refused) could get its
   last digit back, with the focus moved to the second slot: Flutter's web
   engine took the old digit for the browser's autofill.
+- **An OTP slot draws the border its decoration gives it.** With
+  `UnaOtpFieldTheme.decoration` or a slot's own `decoration` set, the first
+  slot of each group still drew its left edge as a 1-pixel line in
+  `colorScheme.input`, a radius on the decoration's border gave way to the
+  theme's first, last and single radii, and the focus ring sat at the
+  theme's ring width whatever offset the decoration gave it. The left edge
+  now matches the others, the radius rounds the ends of each group (radii
+  set on a slot still win), and the ring keeps its offset.
 
 ## 0.1.4
 

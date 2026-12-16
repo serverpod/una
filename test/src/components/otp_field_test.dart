@@ -9,9 +9,12 @@ import 'package:una/src/components/otp_field.dart';
 import 'package:una/src/components/text_field.dart';
 import 'package:una/src/icons/phosphor_icons.dart';
 import 'package:una/src/theme/color_scheme/graphite.dart';
+import 'package:una/src/theme/components/decorator.dart';
+import 'package:una/src/theme/components/otp_field.dart';
 import 'package:una/src/theme/data.dart';
 import 'package:una/src/theme/style.dart';
 import 'package:una/src/theme/theme.dart';
+import 'package:una/src/utils/border.dart';
 
 void main() {
   // Helper method to create a test widget wrapped in UnaApp and Scaffold
@@ -236,6 +239,154 @@ void main() {
         expect(input.decoration?.disableSecondaryBorder, isNot(true));
       },
     );
+
+    testWidgets('the first slot of a group draws its left edge as themed', (
+      tester,
+    ) async {
+      const color = Color(0xFFFF0000);
+      await tester.pumpWidget(
+        createTestWidget(
+          strip,
+          theme: UnaThemeData(
+            otpFieldTheme: UnaOtpFieldTheme(
+              decoration: UnaDecoration(
+                border: UnaBorder.all(color: color, width: 4),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      UnaBorderSide? leftOf(int slot) => tester
+          .widget<UnaTextField>(
+            find.descendant(
+              of: find.byType(UnaOtpFieldSlot).at(slot),
+              matching: find.byType(UnaTextField),
+            ),
+          )
+          .decoration
+          ?.border
+          ?.left;
+
+      // Slots 0 and 3 start a group. The left edge used to be a 1px line in
+      // `colorScheme.input`, whatever the theme said.
+      for (final slot in [0, 3]) {
+        expect(leftOf(slot)?.color, color);
+        expect(leftOf(slot)?.width, 4);
+      }
+      // The others share the edge with the slot before them.
+      expect(leftOf(1)?.width, 0);
+      // `Border` paints a radius only over sides of one colour.
+      expect(leftOf(1)?.color, color);
+    });
+
+    UnaDecoration? decorationOf(WidgetTester tester, int slot) => tester
+        .widget<UnaTextField>(
+          find.descendant(
+            of: find.byType(UnaOtpFieldSlot).at(slot),
+            matching: find.byType(UnaTextField),
+          ),
+        )
+        .decoration;
+
+    testWidgets('a radius on the decoration rounds the ends of each group', (
+      tester,
+    ) async {
+      const radius = Radius.circular(12);
+      final theme = UnaThemeData(
+        otpFieldTheme: UnaOtpFieldTheme(
+          decoration: UnaDecoration(
+            border: UnaBorder.all(
+              borderRadius: const BorderRadius.all(radius),
+            ),
+          ),
+        ),
+      );
+      await tester.pumpWidget(createTestWidget(strip, theme: theme));
+      await tester.pump();
+
+      // The theme's own radii, at the control radius, used to win whatever
+      // radius the decoration gave.
+      BorderRadiusGeometry? radiusOf(int slot) =>
+          decorationOf(tester, slot)?.border?.borderRadius;
+      for (final first in [0, 3]) {
+        expect(
+          radiusOf(first),
+          const BorderRadius.only(topLeft: radius, bottomLeft: radius),
+        );
+        expect(radiusOf(first + 1), BorderRadius.zero);
+        expect(
+          radiusOf(first + 2),
+          const BorderRadius.only(topRight: radius, bottomRight: radius),
+        );
+      }
+
+      // A group of one is rounded all round.
+      await tester.pumpWidget(
+        createTestWidget(
+          const UnaOtpField(
+            maxLength: 1,
+            children: [
+              UnaOtpFieldGroup(children: [UnaOtpFieldSlot()]),
+            ],
+          ),
+          theme: theme,
+        ),
+      );
+      await tester.pump();
+      expect(radiusOf(0), const BorderRadius.all(radius));
+
+      // A slot's own radius still wins.
+      const own = BorderRadius.all(Radius.circular(2));
+      await tester.pumpWidget(
+        createTestWidget(
+          const UnaOtpField(
+            maxLength: 2,
+            children: [
+              UnaOtpFieldGroup(
+                children: [
+                  UnaOtpFieldSlot(firstBorderRadius: own),
+                  UnaOtpFieldSlot(),
+                ],
+              ),
+            ],
+          ),
+          theme: theme,
+        ),
+      );
+      await tester.pump();
+      expect(radiusOf(0), own);
+    });
+
+    testWidgets('the ring keeps the offset the decoration gives it', (
+      tester,
+    ) async {
+      await tester.pumpWidget(
+        createTestWidget(
+          strip,
+          theme: UnaThemeData(
+            otpFieldTheme: UnaOtpFieldTheme(
+              decoration: UnaDecoration(
+                secondaryFocusedBorder: UnaBorder.all(width: 1, offset: 1),
+              ),
+            ),
+          ),
+        ),
+      );
+      await tester.pump();
+
+      // It used to be moved out to the theme's ring width.
+      final decoration = decorationOf(tester, 0);
+      final ring = decoration?.secondaryFocusedBorder;
+      expect(ring?.offset, 1);
+      // Still concentric with the slot: each rounded corner grows by the
+      // offset.
+      final slotCorner =
+          (decoration!.border!.borderRadius! as BorderRadius).topLeft;
+      final ringCorner = (ring!.borderRadius! as BorderRadius).topLeft;
+      expect(ringCorner.x, slotCorner.x + 1);
+    });
   });
 
   testWidgets('slots grow with the text scale', (tester) async {
