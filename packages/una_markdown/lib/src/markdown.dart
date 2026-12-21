@@ -1,3 +1,6 @@
+// desktopSelectionMenu is una's, @internal there: see its import.
+// ignore_for_file: invalid_use_of_internal_member
+
 import 'dart:async';
 import 'dart:collection';
 
@@ -5,18 +8,13 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:markdown_kit/markdown_kit.dart' as md;
-import 'package:una/src/components/button.dart';
-import 'package:una/src/components/icon_button.dart';
-import 'package:una/src/components/selection_context_menu.dart';
-import 'package:una/src/components/text_selection.dart';
-import 'package:una/src/i18n/localizations_delegate.dart';
-import 'package:una/src/icons/phosphor_icon.dart';
-import 'package:una/src/icons/phosphor_icons_regular.dart';
-import 'package:una/src/theme/components/button.dart';
-import 'package:una/src/theme/components/markdown.dart';
-import 'package:una/src/theme/data.dart';
-import 'package:una/src/theme/text_theme/theme.dart';
-import 'package:una/src/theme/theme.dart';
+// una's desktop selection menu, as its text fields and selection areas show
+// it. Internal to una: una and una_markdown are released from one
+// repository, and its CI builds this package against the una beside it.
+// ignore: implementation_imports
+import 'package:una/src/components/selection_context_menu.dart'
+    show desktopSelectionMenu;
+import 'package:una/una.dart';
 
 /// Colours the code of a fenced block: returns the spans of [code] in
 /// [style], with colours or weights of their own.

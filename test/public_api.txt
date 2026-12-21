@@ -336,10 +336,6 @@ UnaLocale
 UnaLocalizations
 UnaLocalizationsData
 UnaLocalizationsDataEn
-UnaMarkdown
-UnaMarkdownCodeHighlighter
-UnaMarkdownImageBuilder
-UnaMarkdownSelectionArea
 UnaMarkdownTheme
 UnaMenuAccent
 UnaMenuCheckboxItem

@@ -3,8 +3,9 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:markdown_kit/markdown_kit.dart' as md;
 import 'package:una/una.dart';
+import 'package:una_markdown/una_markdown.dart';
 
-import '../../una_harness.dart';
+import 'una_harness.dart';
 
 /// The text of every paragraph `markdown_kit` laid out, in order.
 List<InlineSpan> _paragraphs(WidgetTester tester) => [

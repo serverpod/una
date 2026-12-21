@@ -9,10 +9,16 @@
 /windows/
 /reference/
 /scripts/
+# Packages of their own, published on their own: from a copy outside this
+# repository (scripts/publish_una_markdown.sh), as this file hides them.
+/packages/
 # The demo reel: a macOS app of its own that renders the promo video.
 /demo/
 # These test the scripts, which are not in the archive.
 /test/scripts/
+# Packages of their own, published on their own: from a copy outside this
+# repository (scripts/publish_una_markdown.sh), as this file hides them.
+/packages/
 # The README's images, served from GitHub by absolute URL.
 /doc/
 /CLAUDE.md
@@ -31,6 +37,9 @@ example/test_driver/
 # It writes the web icons into example/web/; the icons it wrote are in the
 # archive, the script is not.
 example/scripts/
+# Packages of their own, published on their own: from a copy outside this
+# repository (scripts/publish_una_markdown.sh), as this file hides them.
+/packages/
 .DS_Store
 *.log
 *.iml

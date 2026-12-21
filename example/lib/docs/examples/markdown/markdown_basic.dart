@@ -1,5 +1,5 @@
 import 'package:flutter/widgets.dart';
-import 'package:una/una.dart';
+import 'package:una_markdown/una_markdown.dart';
 
 /// GitHub-flavoured Markdown in the app's theme: headings, lists, code,
 /// tables, quotes and alerts. Select any of it and copy it as text or as

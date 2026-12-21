@@ -12,7 +12,11 @@ final markdownDoc = ComponentDoc(
       'can be selected and copied, and it shows a reply while it is still '
       'streaming in. It takes the ambient text style, so inside a '
       '`UnaChatBubble` it writes in the bubble\'s ink, with code, tables '
-      'and quotes washed in it.',
+      'and quotes washed in it. It is a package of its own, `una_markdown` '
+      '(`flutter pub add una_markdown`, then '
+      '`import \'package:una_markdown/una_markdown.dart\'`), which needs '
+      'Flutter 3.50 where una itself runs on 3.47; its theme, '
+      '`UnaMarkdownTheme`, is una\'s.',
   examples: [
     ComponentExample(
       id: 'markdown_basic',

@@ -22,6 +22,25 @@ import 'package:una/una.dart';
 import 'package:flutter/widgets.dart';
 ```
 
+una needs Flutter 3.47 or later (Dart 3.13).
+
+The one exception is Markdown. `UnaMarkdown` and `UnaMarkdownSelectionArea`
+are in a package of their own, `una_markdown`, because the parser under
+them needs Flutter 3.50 (see
+[components/markdown.md](../components/markdown.md)). Add it only for an
+app that renders Markdown:
+
+```bash
+flutter pub add una_markdown
+```
+
+```dart
+import 'package:una_markdown/una_markdown.dart';
+```
+
+Its theme, `UnaMarkdownTheme` (`UnaThemeData.markdownTheme`), and its
+strings are una's.
+
 ## UnaApp
 
 `UnaApp` takes the place of `MaterialApp`. It installs the theme, the

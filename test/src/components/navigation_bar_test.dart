@@ -10,6 +10,7 @@ import 'package:una/src/utils/moving_indicator.dart';
 import 'package:una/una.dart';
 
 import '../../decoration_finders.dart';
+import '../../real_shadows.dart';
 import '../../una_harness.dart';
 
 /// Icons are told apart by key: `home` / `home-selected`, and so on.
@@ -732,90 +733,94 @@ void main() {
       }
     });
 
-    testWidgets('the rim is painted along the top edge, and the shadow is '
-        'outside the pill', (tester) async {
-      tester.view.devicePixelRatio = 1;
-      tester.view.physicalSize = const Size(390, 300);
-      addTearDown(tester.view.reset);
-      debugDisableShadows = false;
-      addTearDown(() => debugDisableShadows = true);
-      final theme = dark();
-      final page = theme.colorScheme.background;
-      final key = GlobalKey();
-      await tester.pumpWidget(
-        RepaintBoundary(
-          key: key,
-          child: UnaApp(
-            theme: theme,
-            darkTheme: theme,
-            home: ColoredBox(
-              color: page,
-              child: Align(
-                alignment: Alignment.bottomCenter,
-                child: UnaBottomNavigationBar(
-                  selectedIndex: 0,
-                  onDestinationSelected: (_) {},
-                  destinations: destinations(4),
+    testWidgetsWithShadows(
+      'the rim is painted along the top edge, and the shadow is '
+      'outside the pill',
+      (tester) async {
+        tester.view.devicePixelRatio = 1;
+        tester.view.physicalSize = const Size(390, 300);
+        addTearDown(tester.view.reset);
+        final theme = dark();
+        final page = theme.colorScheme.background;
+        final key = GlobalKey();
+        await tester.pumpWidget(
+          RepaintBoundary(
+            key: key,
+            child: UnaApp(
+              theme: theme,
+              darkTheme: theme,
+              home: ColoredBox(
+                color: page,
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: UnaBottomNavigationBar(
+                    selectedIndex: 0,
+                    onDestinationSelected: (_) {},
+                    destinations: destinations(4),
+                  ),
                 ),
               ),
             ),
           ),
-        ),
-      );
-      await tester.pump(const Duration(milliseconds: 300));
-      final pill = tester.getRect(
-        find.descendant(
-          of: find.byType(UnaBottomNavigationBar),
-          matching: find.byType(ClipRRect),
-        ),
-      );
-      late ui.Image image;
-      late ByteData data;
-      await tester.runAsync(() async {
-        final boundary = key.currentContext!.findRenderObject()!;
-        image = await (boundary as RenderRepaintBoundary).toImage();
-        data = (await image.toByteData())!;
-      });
-      Color at(Offset p) {
-        final i = (p.dy.floor() * image.width + p.dx.floor()) * 4;
-        return Color.fromARGB(
-          255,
-          data.getUint8(i),
-          data.getUint8(i + 1),
-          data.getUint8(i + 2),
         );
-      }
+        await tester.pump(const Duration(milliseconds: 300));
+        final pill = tester.getRect(
+          find.descendant(
+            of: find.byType(UnaBottomNavigationBar),
+            matching: find.byType(ClipRRect),
+          ),
+        );
+        late ui.Image image;
+        late ByteData data;
+        await tester.runAsync(() async {
+          final boundary = key.currentContext!.findRenderObject()!;
+          image = await (boundary as RenderRepaintBoundary).toImage();
+          data = (await image.toByteData())!;
+        });
+        Color at(Offset p) {
+          final i = (p.dy.floor() * image.width + p.dx.floor()) * 4;
+          return Color.fromARGB(
+            255,
+            data.getUint8(i),
+            data.getUint8(i + 1),
+            data.getUint8(i + 2),
+          );
+        }
 
-      final bar = theme.bottomNavigationBarTheme;
-      // Between two destinations, clear of the lens and the icons.
-      final x = pill.center.dx;
-      final inside = at(Offset(x, pill.center.dy));
-      final top = at(Offset(x, pill.top + .5));
-      final bottom = at(Offset(x, pill.bottom - .5));
-      final under = at(Offset(x, pill.bottom + 6));
-      final far = at(const Offset(20, 20));
+        final bar = theme.bottomNavigationBarTheme;
+        // Between two destinations, clear of the lens and the icons.
+        final x = pill.center.dx;
+        final inside = at(Offset(x, pill.center.dy));
+        final top = at(Offset(x, pill.top + .5));
+        final bottom = at(Offset(x, pill.bottom - .5));
+        final under = at(Offset(x, pill.bottom + 6));
+        final far = at(const Offset(20, 20));
 
-      // The glass is its tint over the page and nothing else: no shadow
-      // behind it.
-      final fill = Color.alphaBlend(bar.backgroundColor!, page);
-      for (final (seen, wanted) in [
-        (inside.r, fill.r),
-        (inside.g, fill.g),
-        (inside.b, fill.b),
-      ]) {
-        // Within a rounding step of the blend, twice over.
-        expect((seen - wanted).abs() * 255, lessThanOrEqualTo(2));
-      }
-      expect(far, page);
-      // Lighter than the page; the hairline lighter than the bar; its top
-      // edge the lightest thing about it.
-      expect(contrast(inside, page), greaterThan(1.12));
-      expect(bottom.computeLuminance(), greaterThan(inside.computeLuminance()));
-      expect(top.computeLuminance(), greaterThan(bottom.computeLuminance()));
-      // And the page under it is darker than the page elsewhere.
-      expect(under.computeLuminance(), lessThan(page.computeLuminance()));
-      image.dispose();
-    });
+        // The glass is its tint over the page and nothing else: no shadow
+        // behind it.
+        final fill = Color.alphaBlend(bar.backgroundColor!, page);
+        for (final (seen, wanted) in [
+          (inside.r, fill.r),
+          (inside.g, fill.g),
+          (inside.b, fill.b),
+        ]) {
+          // Within a rounding step of the blend, twice over.
+          expect((seen - wanted).abs() * 255, lessThanOrEqualTo(2));
+        }
+        expect(far, page);
+        // Lighter than the page; the hairline lighter than the bar; its top
+        // edge the lightest thing about it.
+        expect(contrast(inside, page), greaterThan(1.12));
+        expect(
+          bottom.computeLuminance(),
+          greaterThan(inside.computeLuminance()),
+        );
+        expect(top.computeLuminance(), greaterThan(bottom.computeLuminance()));
+        // And the page under it is darker than the page elsewhere.
+        expect(under.computeLuminance(), lessThan(page.computeLuminance()));
+        image.dispose();
+      },
+    );
   });
 
   group('UnaBottomNavigationBar', () {

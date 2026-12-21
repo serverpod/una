@@ -1323,6 +1323,13 @@ class _MenuItemState extends State<UnaMenuItem> {
   void _onSubmenuDismissed() {
     if (!mounted || _submenuDismissed) return;
     setState(() => _submenuDismissed = true);
+    // The focus comes back to this row by request, not by an arrow: the
+    // arrows' history in this menu is forgotten, or the next arrow that
+    // reverses it goes back to a row it remembers instead of the next one.
+    // Flutter forgets it by itself from 3.50 (flutter/flutter#187957).
+    FocusTraversalGroup.maybeOf(
+      context,
+    )?.invalidateScopeData(FocusScope.of(context));
   }
 
   /// The row is done with: the next time it is reached its submenu opens.

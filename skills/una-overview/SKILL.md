@@ -370,7 +370,8 @@ a description, then every example's real source. Regenerate with
   Bubble](components/chat-bubble.md),
   [Streaming Text](components/streaming-text.md).
 - [Markdown](components/markdown.md): an assistant's reply, streamed,
-  selectable and in the app's theme.
+  selectable and in the app's theme. In the `una_markdown` package, which
+  needs Flutter 3.50.
 
 **Surfaces and content**
 

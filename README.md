@@ -197,7 +197,8 @@ The [component library](https://una.serverpod.dev/) is the full reference, with 
 - **Material and Cupertino.** Opt in with `package:una/material.dart` and wrap the app in a `UnaMaterial`, as in `UnaApp(builder: (context, child) => UnaMaterial(child: child!), ...)`. It derives a Material theme from the `una` theme.
 - **Accessibility.** Reviewed against the WAI-ARIA patterns and WCAG 2.2 AA. A control is one named node, a composite is one Tab stop walked with the arrow keys, and what changes out of focus is announced.
 - **Localised** in 82 locales.
-- **Platforms.** Android, iOS, macOS, Windows, Linux and the web, including WebAssembly. Requires Flutter 3.50 or later (Dart 3.14).
+- **Platforms.** Android, iOS, macOS, Windows, Linux and the web, including WebAssembly. Requires Flutter 3.47.3 or later (Dart 3.13).
+- **Markdown.** `UnaMarkdown`, for an assistant's replies, is in a package of its own, [`una_markdown`](https://github.com/serverpod/una/tree/main/packages/una_markdown), as its parser needs Flutter 3.50.
 - **Versioning.** `una` is at 0.x, so the API can still change between minor versions, with no deprecation shims. Every change is in the [changelog](CHANGELOG.md).
 
 ## Contributing

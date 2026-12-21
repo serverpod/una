@@ -1,0 +1,4 @@
+# Built against the una beside it in this repository, not the published one.
+dependency_overrides:
+  una:
+    path: ../..
