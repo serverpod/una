@@ -47,7 +47,7 @@ jobs:
           flutter analyze
 
       - name: Check formatting
-        run: dart format --output=none --set-exit-if-changed lib test example/lib example/test
+        run: dart format --output=none --set-exit-if-changed lib test example/lib example/test packages/una_markdown
 
       - name: No bundled-font asset paths in lib
         run: |
@@ -72,6 +72,19 @@ jobs:
         run: |
           find test -name '*_web_test.dart' -print0 \
             | xargs -0 flutter test -r github --fail-fast --platform chrome
+
+      # Markdown is a package of its own (packages/una_markdown): it needs
+      # Flutter 3.50 where una needs 3.47, so it is built and tested here only.
+      - name: Install, analyze and test una_markdown
+        working-directory: packages/una_markdown
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test -r github --fail-fast
+
+      # From a copy outside the repository: una's .pubignore hides packages/.
+      - name: Publish dry run of una_markdown
+        run: scripts/publish_una_markdown.sh --dry-run
 
       - name: Install and analyze example
         working-directory: example
@@ -100,28 +113,41 @@ jobs:
           flutter pub downgrade
           flutter analyze --no-fatal-infos --no-fatal-warnings
 
-  # The lowest Flutter the pubspec allows. pub downgrade lowers packages but
-  # not the SDK, so the floor is only tested if a job runs on it.
+  # The lowest Flutter the pubspec allows, 3.47.3. pub downgrade lowers
+  # packages but not the SDK, so the floor is only tested if a job runs on
+  # it. The package alone: the example and una_markdown need Flutter 3.50.
   minimum-flutter:
-    name: Analyze and test on minimum Flutter
+    name: Analyze and test on Flutter 3.47.3
     runs-on: ubuntu-latest
     needs:
       - check-imports
+    env:
+      # Goldens are generated on the current stable engine; an older one
+      # rasterises differently. This job checks the API and the behaviour,
+      # not the pixels.
+      UNA_SKIP_GOLDENS: "1"
     steps:
       - uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
 
       - uses: subosito/flutter-action@fd55f4c5af5b953cc57a2be44cb082c8f6635e8e # v2.21.0
         with:
-          flutter-version: "3.50.0"
+          flutter-version: "3.47.3"
           channel: "stable"
           cache: true
 
-      - name: Analyze and test
-        env:
-          # Goldens are generated on the current stable engine; an older one
-          # rasterises differently. This job checks the API, not the pixels.
-          UNA_SKIP_GOLDENS: "1"
+      # --no-example: the example needs Flutter 3.50 (una_markdown), and
+      # would fail to resolve. Its infos are not fatal: the 3.47 analyzer
+      # reports some the latest does not (redundant default arguments, and
+      # ignores for deprecations that came later).
+      - name: Install and analyze package
         run: |
-          flutter pub get
-          flutter analyze --no-fatal-infos
-          flutter test -r github
+          flutter pub get --no-example
+          flutter analyze --no-fatal-infos lib test
+
+      - name: Test package
+        run: flutter test -r github
+
+      - name: Test package on Chrome
+        run: |
+          find test -name '*_web_test.dart' -print0 \
+            | xargs -0 flutter test -r github --platform chrome

@@ -263,7 +263,7 @@ abstract class BaseTheme {
   /// The theme of `UnaStreamingText`.
   final UnaStreamingTextTheme streamingTextTheme;
 
-  /// The theme of `UnaMarkdown`.
+  /// The theme of `UnaMarkdown` (in the `una_markdown` package).
   final UnaMarkdownTheme markdownTheme;
 
   /// The theme of `UnaSwipeActions`.

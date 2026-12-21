@@ -1083,7 +1083,8 @@ weight, another font, at or above the reference — is a plain `Icon`.
   popover, the page's (`date_picker_open_motion_test.dart`).
 - **An `OverlayPortal` child gets the overlay's `MediaQuery` padding, not
   its trigger's** (Flutter 3.50): under a scaffold's bar, the bar's height.
-  A popover's content removes it (`popover_padding_test.dart`).
+  A popover's content removes it (`popover_padding_test.dart`, which
+  passes on 3.47 too).
 - **Flutter's `VelocityTracker` reads a slow frame as a stopped finger.**
   A gap of more than 40 ms between moves ends its sample window, and a
   browser delivers one move a frame, so in Safari on a phone every release
@@ -1330,16 +1331,41 @@ weight, another font, at or above the reference — is a plain `Icon`.
   Nothing tags or publishes on its own (shad's release and publish
   workflows went with the fork).
 - Verify with: `flutter analyze` and `flutter test` at the root, then the same
-  in `example/` (`--timeout 120s`: the example suite has slow tests), then
+  in `example/` (`--timeout 120s`: the example suite has slow tests) and in
+  `packages/una_markdown/`, then
   `find test -name '*_web_test.dart' | xargs flutter test --platform
   chrome`, `dart format --set-exit-if-changed lib test example/lib
-  example/test` and `flutter pub publish --dry-run`. The example consumes
+  example/test packages/una_markdown`, `flutter pub publish --dry-run` and
+  `scripts/publish_una_markdown.sh --dry-run`, and the root analyze and
+  tests again on Flutter 3.47.3. The example consumes
   the package through the public barrel, so it catches export breakage that
   the root analyzer does not.
-- **The Flutter floor is 3.50.** Before depending on a recent widgets-layer
+- **The Flutter floor is 3.47.3 (Dart 3.13.3)**; only `una_markdown`
+  needs 3.50 (see "Markdown"). Before depending on a recent widgets-layer
   API (`SemanticsRole`, `flagsCollection`, `Matrix4.translateByDouble`,
   `RawMenuAnchor`, `Expansible`) check that it exists there; the
-  minimum-Flutter CI job fails otherwise.
+  minimum-Flutter CI job, on exactly 3.47.3, fails otherwise. A local
+  3.47.3 is a clone of the Flutter checkout at the tag (`git clone
+  --branch 3.47.3 <flutter checkout> <dir>`, then `<dir>/bin/flutter`). What
+  3.47 lacks, and what una does instead:
+  - `MediaQueryData.reduceMotion` (3.50): `motionReducedOf`
+    (`lib/src/utils/reduce_motion.dart`) reads the platform's flag, and
+    `ReduceMotionListener` in `UnaApp` rebuilds its readers when it
+    changes. An app's `MediaQuery(reduceMotion:)` is not seen; tests set
+    `tester.platformDispatcher.accessibilityFeaturesTestValue`.
+  - `FocusScope.maybeOf`, and `ScrollCacheExtent` from `widgets.dart` (it
+    is in `rendering.dart`).
+  - Directional focus keeps its history across a focus request until 3.50
+    (flutter/flutter#187957), so the arrows reversed go back to a row
+    they remember: a menu forgets it (`invalidateScopeData`) when a
+    submenu hands the focus back to its row.
+  - flutter_test checks the painting debug flags *before* the tear-downs:
+    a test with real shadows is a `testWidgetsWithShadows`
+    (`test/real_shadows.dart`), never `debugDisableShadows` reset in an
+    `addTearDown`.
+  - Its analyzer reports infos the latest does not
+    (`avoid_redundant_argument_values`, `unnecessary_ignore` for
+    deprecations that came later), so that job runs `--no-fatal-infos`.
 - `example/macos/` is gitignored, so changes there (e.g. the
   `com.apple.security.network.client` entitlement that `google_fonts` needs)
   will not commit.
@@ -2117,9 +2143,9 @@ through one (`animateSize`, `UnaChatBubbleTheme.sizeSpring`).
 
 ## Markdown
 
-`UnaMarkdown` (`lib/src/components/markdown.dart`) is `markdown_kit`'s
-`MarkdownView` (MIT, widgets only) behind una's API, and that file is the
-only one that imports it (`as md`). No type of it is public: the
+`UnaMarkdown` (`packages/una_markdown/lib/src/markdown.dart`) is
+`markdown_kit`'s `MarkdownView` (MIT, widgets only) behind una's API, and
+that file is the only one that imports it (`as md`). No type of it is public: the
 callbacks are una's typedefs (`UnaMarkdownCodeHighlighter`,
 `UnaMarkdownImageBuilder`, `onLinkTap(String)`), and the selection scope
 is `UnaMarkdownSelectionArea`. It was chosen over `flutter_markdown_plus`
@@ -2155,6 +2181,20 @@ cross-block selection.
   `UnaMarkdownTheme.codeTextStyle` names a face: una bundles no fonts.
 - Tests read `md.SelectableParagraph.text` (its spans); `find.text` does
   not see it.
+- **It is a package of its own, `una_markdown`**, because `markdown_kit`
+  asks for Flutter 3.50 and una supports 3.47 (its code builds on 3.47;
+  only its pubspec asks). Its theme (`UnaMarkdownTheme`,
+  `UnaThemeData.markdownTheme`, derived by the variants) and its strings
+  (`UnaLocalizations.markdown`) stay in una. It imports una's internal
+  `desktopSelectionMenu` from `src/`, so a change there changes both; CI
+  builds it against the una beside it (its committed
+  `pubspec_overrides.yaml`). It asks for the una release without
+  `UnaMarkdown` in it, so the example overrides una to `..` as well. Root
+  analysis excludes `packages/**`: analyze and test it in its own
+  directory. una's `.pubignore` hides `packages/`, and pub reads the ignore
+  files of the whole repository, so it is published from a copy:
+  `scripts/publish_una_markdown.sh` (`--dry-run` builds against the una
+  here; a real publish needs una released first).
 
 ## Charts
 

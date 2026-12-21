@@ -7,6 +7,8 @@ analyzer:
     cascade_invocations: ignore
   exclude:
     - demo/**
+    # Packages of their own, each analyzed with its own options.
+    - packages/**
     - build/**
     - reference/**
     - "**/*.g.dart"

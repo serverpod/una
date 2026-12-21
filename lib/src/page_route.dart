@@ -15,6 +15,7 @@ import 'package:una/src/utils/entrance.dart';
 import 'package:una/src/utils/fade_in_by.dart';
 import 'package:una/src/utils/platform.dart';
 import 'package:una/src/utils/pointer_kinds.dart';
+import 'package:una/src/utils/reduce_motion.dart';
 import 'package:una/src/utils/route_on_top.dart';
 import 'package:una/src/utils/swipe_away.dart';
 
@@ -102,10 +103,7 @@ class UnaPageRoute<T> extends PageRoute<T> {
     if (context == null) return null;
     final motion = UnaTheme.maybeOf(context, listen: false)?.motion;
     if (motion == null) return null;
-    final data = context.getInheritedWidgetOfExactType<MediaQuery>()?.data;
-    final reduce =
-        data != null && (data.disableAnimations || data.reduceMotion);
-    return reduce ? motion.reduce() : motion;
+    return motionReducedOf(context, listen: false) ? motion.reduce() : motion;
   }
 
   @override

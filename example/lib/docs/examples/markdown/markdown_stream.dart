@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:una/una.dart';
+import 'package:una_markdown/una_markdown.dart';
 
 /// An assistant's reply streamed in a few characters at a time. What is
 /// not finished yet — a `**` waiting for its pair, half a link, a table's

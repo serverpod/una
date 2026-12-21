@@ -16,6 +16,7 @@ import 'package:una/src/theme/theme_scope.dart';
 import 'package:una/src/utils/browser_back/browser_back.dart';
 import 'package:una/src/utils/mouse_area.dart';
 import 'package:una/src/utils/mouse_cursor_provider.dart';
+import 'package:una/src/utils/reduce_motion.dart';
 
 /// Which of [UnaApp.theme] and [UnaApp.darkTheme] the app uses.
 enum UnaThemeMode {
@@ -564,20 +565,24 @@ class _AppState extends State<UnaApp> {
 
   @override
   Widget build(BuildContext context) {
-    return ScrollConfiguration(
-      behavior: widget.scrollBehavior,
-      child: HeroControllerScope(
-        controller: heroController,
-        // Applied at once, with the previous frame faded out over it:
-        // interpolating the theme instead rebuilds the whole app on every
-        // frame of the transition.
-        child: UnaCrossFadeTheme(
-          data: theme(context),
-          curve: widget.themeCurve,
-          child: MouseAreaSurface(
-            child: MouseCursorProvider(
-              child: Builder(
-                builder: _buildApp,
+    // Reduce Motion is the platform's, not the MediaQuery's, before Flutter
+    // 3.50: this rebuilds what read it when it changes.
+    return ReduceMotionListener(
+      child: ScrollConfiguration(
+        behavior: widget.scrollBehavior,
+        child: HeroControllerScope(
+          controller: heroController,
+          // Applied at once, with the previous frame faded out over it:
+          // interpolating the theme instead rebuilds the whole app on every
+          // frame of the transition.
+          child: UnaCrossFadeTheme(
+            data: theme(context),
+            curve: widget.themeCurve,
+            child: MouseAreaSurface(
+              child: MouseCursorProvider(
+                child: Builder(
+                  builder: _buildApp,
+                ),
               ),
             ),
           ),
