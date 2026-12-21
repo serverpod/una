@@ -25,9 +25,8 @@ dependencies:
   url_launcher: ^6.3.3
   flutter_svg: ^2.5.1
 
-# una_markdown asks for the una release that no longer has UnaMarkdown in
-# it; the una beside it is that one, whatever its pubspec's version says
-# until it is released.
+# una_markdown takes una from pub.dev; the docs show the una beside them, so
+# both use that one.
 dependency_overrides:
   una:
     path: ..

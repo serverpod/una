@@ -1,7 +1,9 @@
-## Unreleased
+## 0.1.5
 
-`UnaMarkdown` has moved to a package of its own, and una runs on Flutter
-3.47.3 and later again.
+una runs on Flutter 3.47.3 and later again. One change needs an edit in an
+app that used it: `UnaMarkdown` is in a package of its own,
+[`una_markdown`](https://pub.dev/packages/una_markdown), released with the
+same version.
 
 ### Changed
 

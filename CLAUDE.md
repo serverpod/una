@@ -2188,8 +2188,9 @@ cross-block selection.
   (`UnaLocalizations.markdown`) stay in una. It imports una's internal
   `desktopSelectionMenu` from `src/`, so a change there changes both; CI
   builds it against the una beside it (its committed
-  `pubspec_overrides.yaml`). It asks for the una release without
-  `UnaMarkdown` in it, so the example overrides una to `..` as well. Root
+  `pubspec_overrides.yaml`). The two are released together, with the same
+  version, and it asks for that una up to the next minor version, from
+  pub.dev, so the example overrides una to `..` as well. Root
   analysis excludes `packages/**`: analyze and test it in its own
   directory. una's `.pubignore` hides `packages/`, and pub reads the ignore
   files of the whole repository, so it is published from a copy:
