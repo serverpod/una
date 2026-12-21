@@ -599,7 +599,11 @@ class UnaOtpFieldSlot extends StatefulWidget {
   final EdgeInsetsGeometry? padding;
 
   /// {@template UnaOtpFieldSlot.decoration}
-  /// The decoration of the slot
+  /// The decoration of the slot.
+  ///
+  /// A radius on its border rounds the ends of each group in place of
+  /// [firstBorderRadius], [lastBorderRadius] and [singleBorderRadius] from
+  /// the theme; radii set on the slot itself still win.
   /// {@endtemplate}
   final UnaDecoration? decoration;
 
@@ -770,8 +774,37 @@ class _OtpFieldSlotState extends State<UnaOtpFieldSlot> {
           fontFeatures: const [FontFeature.tabularFigures()],
         );
 
+    // A focused slot is treated like any other focused field: the border
+    // takes the ring colour and the ring itself sits outside it, at the
+    // theme's width and opacity. It used to be an opaque 2px border with no
+    // ring at all, which read as a different component.
+    final defaultDecoration = UnaDecoration(
+      focusedBorder: UnaBorder.all(color: theme.colorScheme.ring, width: 1),
+      border: UnaBorder(
+        top: UnaBorderSide(color: theme.colorScheme.border, width: 1),
+        bottom: UnaBorderSide(color: theme.colorScheme.border, width: 1),
+        right: UnaBorderSide(color: theme.colorScheme.border, width: 1),
+        padding: const EdgeInsets.all(1),
+      ),
+    );
+    final mergedDecoration = defaultDecoration
+        .merge(theme.otpFieldTheme.decoration)
+        .merge(widget.decoration);
+
+    // A radius on the decoration's border rounds the ends of each group, as
+    // the theme's radii do at the control radius, and takes their place. A
+    // slot's own radii still win.
+    final textDirection = Directionality.of(context);
+    final decorationRadius = mergedDecoration.border?.borderRadius?.resolve(
+      textDirection,
+    );
+
     final firstRadius =
         widget.firstBorderRadius ??
+        decorationRadius?.copyWith(
+          topRight: Radius.zero,
+          bottomRight: Radius.zero,
+        ) ??
         theme.otpFieldTheme.firstBorderRadius ??
         BorderRadius.only(
           topLeft: theme.radius.topLeft,
@@ -780,6 +813,10 @@ class _OtpFieldSlotState extends State<UnaOtpFieldSlot> {
 
     final lastRadius =
         widget.lastBorderRadius ??
+        decorationRadius?.copyWith(
+          topLeft: Radius.zero,
+          bottomLeft: Radius.zero,
+        ) ??
         theme.otpFieldTheme.lastBorderRadius ??
         BorderRadius.only(
           topRight: theme.radius.topRight,
@@ -788,6 +825,7 @@ class _OtpFieldSlotState extends State<UnaOtpFieldSlot> {
 
     final singleRadius =
         widget.singleBorderRadius ??
+        decorationRadius ??
         theme.otpFieldTheme.singleBorderRadius ??
         theme.radius;
 
@@ -838,22 +876,16 @@ class _OtpFieldSlotState extends State<UnaOtpFieldSlot> {
     final effectiveHeight =
         (widget.height ?? theme.otpFieldTheme.height ?? 40.0) * textScale;
 
-    // A focused slot is treated like any other focused field: the border
-    // takes the ring colour and the ring itself sits outside it, at the
-    // theme's width and opacity. It used to be an opaque 2px border with no
-    // ring at all, which read as a different component.
-    final defaultDecoration = UnaDecoration(
-      focusedBorder: UnaBorder.all(color: theme.colorScheme.ring, width: 1),
-      border: UnaBorder(
-        top: UnaBorderSide(color: theme.colorScheme.border, width: 1),
-        bottom: UnaBorderSide(color: theme.colorScheme.border, width: 1),
-        right: UnaBorderSide(color: theme.colorScheme.border, width: 1),
-        padding: const EdgeInsets.all(1),
-      ),
-    );
-    final mergedDecoration = defaultDecoration
-        .merge(theme.otpFieldTheme.decoration)
-        .merge(widget.decoration);
+    // `first:border-l`: the first slot of a group draws its left edge like
+    // the edges the decoration gives it.
+    final leftEdge =
+        mergedDecoration.border?.left ?? mergedDecoration.border?.right;
+
+    // Where the decoration puts the ring; the theme's ring width (flush)
+    // when it does not say.
+    final ringOffset =
+        mergedDecoration.secondaryFocusedBorder?.offset ??
+        theme.style.ringWidth;
 
     final effectiveDecoration = mergedDecoration.merge(
       UnaDecoration(
@@ -863,31 +895,27 @@ class _OtpFieldSlotState extends State<UnaOtpFieldSlot> {
           // colour-uniform sides before it will paint a radius, and only the
           // ends of the strip are rounded.
           left: UnaBorderSide(
-            color: theme.colorScheme.input,
-            width: isFirstInGroup ? 1 : 0,
+            color: leftEdge?.color ?? theme.colorScheme.input,
+            width: isFirstInGroup ? leftEdge?.width ?? 1 : 0,
           ),
         ),
         focusedBorder: UnaBorder(borderRadius: effectiveRadius),
-        // Outside the slot, flush against it, like every other field
-        // (`data-[active=true]:ring-3`).
+        // Outside the slot, flush against it by default, like every other
+        // field (`data-[active=true]:ring-3`).
         //
-        // The ring is painted on a rect inflated by the ring width, so each
+        // The ring is painted on a rect inflated by its offset, so each
         // *rounded* corner grows by the same amount to stay concentric with
         // the slot's — keeping the slot's radius left a gap at the corners.
-        // Square corners stay square. The offset is restated because
-        // `UnaBorder.merge` takes the other's radius *and* offset
-        // unconditionally: supplying only the radius here would silently
-        // collapse the ring onto the slot's own border.
+        // Square corners stay square.
         secondaryFocusedBorder: UnaBorder(
-          borderRadius: _inflateCorners(effectiveRadius, theme.style.ringWidth),
-          offset: theme.style.ringWidth,
+          borderRadius: _inflateCorners(effectiveRadius, ringOffset),
+          offset: ringOffset,
         ),
       ),
     );
 
     // Resolve the ring the decorator would paint for the focused slot —
     // the same merge chain UnaTextField and Decorator apply.
-    final textDirection = Directionality.of(context);
     final resolvedDecoration = theme.decoration.merge(
       (theme.textFieldTheme.decoration ?? const UnaDecoration()).merge(
         effectiveDecoration,
