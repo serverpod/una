@@ -2,6 +2,41 @@
 
 ### Fixed
 
+- **An OTP slot draws the border its decoration gives it.** With
+  `UnaOtpFieldTheme.decoration` or a slot's own `decoration` set, the first
+  slot of each group still drew its left edge as a 1-pixel line in
+  `colorScheme.input`, a radius on the decoration's border gave way to the
+  theme's first, last and single radii, and the focus ring sat at the
+  theme's ring width whatever offset the decoration gave it. The left edge
+  now matches the others, the radius rounds the ends of each group (radii
+  set on a slot still win), and the ring keeps its offset.
+
+## 0.1.5
+
+una runs on Flutter 3.47.3 and later again. One change needs an edit in an
+app that used it: `UnaMarkdown` is in a package of its own,
+[`una_markdown`](https://pub.dev/packages/una_markdown), released with the
+same version.
+
+### Changed
+
+- **`UnaMarkdown` and `UnaMarkdownSelectionArea` are in `una_markdown`.**
+  Its parser, `markdown_kit`, needs Flutter 3.50, and was the only thing
+  that held una there. An app that renders Markdown adds the package
+  (`flutter pub add una_markdown`) and imports
+  `package:una_markdown/una_markdown.dart` beside una; nothing else
+  changes. `UnaMarkdownTheme` (`UnaThemeData.markdownTheme`) and the
+  Markdown strings stay in una.
+- **The Flutter floor is 3.47.3 (Dart 3.13.3)**, down from 3.50, and CI
+  tests that version as well as the latest.
+- **iOS's Reduce Motion is read from the platform**, since
+  `MediaQueryData.reduceMotion` only exists from Flutter 3.50. `UnaApp`
+  follows the setting as it changes; a `MediaQuery(reduceMotion: true)`
+  around part of an app no longer reduces una's motion there
+  (`disableAnimations` still does).
+
+### Fixed
+
 - **A whole code pasted or autofilled over a filled `UnaOtpField`.** Where
   the new code started or ended with the digit already in the slot, that
   digit was taken for the old one and dropped: `123456` over a slot holding
@@ -11,14 +46,10 @@
   focus (disabled while the code was checked, then refused) could get its
   last digit back, with the focus moved to the second slot: Flutter's web
   engine took the old digit for the browser's autofill.
-- **An OTP slot draws the border its decoration gives it.** With
-  `UnaOtpFieldTheme.decoration` or a slot's own `decoration` set, the first
-  slot of each group still drew its left edge as a 1-pixel line in
-  `colorScheme.input`, a radius on the decoration's border gave way to the
-  theme's first, last and single radii, and the focus ring sat at the
-  theme's ring width whatever offset the decoration gave it. The left edge
-  now matches the others, the radius rounds the ends of each group (radii
-  set on a slot still win), and the ring keeps its offset.
+- **The arrows after a submenu closed with Escape.** Down to the next
+  row and up again went back to the row before the submenu's, on Flutter
+  before 3.50: the menu now forgets the arrows' history when the focus
+  comes back to the row.
 
 ## 0.1.4
 

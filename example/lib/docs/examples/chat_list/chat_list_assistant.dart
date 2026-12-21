@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:una/una.dart';
+import 'package:una_markdown/una_markdown.dart';
 
 /// A conversation with an assistant. The question just asked is pinned to
 /// the top while its answer streams in below it as Markdown; once the

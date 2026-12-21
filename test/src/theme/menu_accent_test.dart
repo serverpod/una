@@ -4,6 +4,8 @@ import 'package:flutter/widgets.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:una/una.dart';
 
+import '../../real_shadows.dart';
+
 /// `UnaThemeData.menuAccent` is a *menu* option.
 ///
 /// It used to be applied as shadcn applies it — the scheme's accent pair
@@ -423,94 +425,94 @@ void main() {
     });
   });
 
-  testWidgets('drawn: with a bold menu accent a bubble, a selected card, an '
-      'icon tile, a selected chip and a selected list tile are painted '
-      'exactly as without it', (tester) async {
-    tester.view.devicePixelRatio = 1;
-    tester.view.physicalSize = const Size(480, 520);
-    addTearDown(tester.view.reset);
-    // Shadows on, as on a device.
-    debugDisableShadows = false;
-    addTearDown(() => debugDisableShadows = true);
-    final boundary = GlobalKey();
+  testWidgetsWithShadows(
+    'drawn: with a bold menu accent a bubble, a selected card, an '
+    'icon tile, a selected chip and a selected list tile are painted '
+    'exactly as without it',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(480, 520);
+      addTearDown(tester.view.reset);
+      final boundary = GlobalKey();
 
-    Future<Uint8List> paint(UnaThemeData theme) async {
-      await tester.pumpWidget(
-        UnaApp(
-          theme: theme,
-          home: RepaintBoundary(
-            key: boundary,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                spacing: 12,
-                children: [
-                  const UnaChatBubble(child: Text('Incoming')),
-                  const UnaCard(
-                    selected: true,
-                    child: SizedBox(width: 200, child: Text('Selected card')),
-                  ),
-                  const UnaIconTile(icon: Icon(PhosphorIconsRegular.star)),
-                  UnaChip(
-                    label: const Text('Chip'),
-                    selected: true,
-                    onSelected: (_) {},
-                  ),
-                  SizedBox(
-                    width: 240,
-                    child: UnaListTile(
-                      title: const Text('List tile'),
+      Future<Uint8List> paint(UnaThemeData theme) async {
+        await tester.pumpWidget(
+          UnaApp(
+            theme: theme,
+            home: RepaintBoundary(
+              key: boundary,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  spacing: 12,
+                  children: [
+                    const UnaChatBubble(child: Text('Incoming')),
+                    const UnaCard(
                       selected: true,
-                      onTap: () {},
+                      child: SizedBox(width: 200, child: Text('Selected card')),
                     ),
-                  ),
-                ],
+                    const UnaIconTile(icon: Icon(PhosphorIconsRegular.star)),
+                    UnaChip(
+                      label: const Text('Chip'),
+                      selected: true,
+                      onSelected: (_) {},
+                    ),
+                    SizedBox(
+                      width: 240,
+                      child: UnaListTile(
+                        title: const Text('List tile'),
+                        selected: true,
+                        onTap: () {},
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-      );
-      // Past the theme's own cross-fade.
-      await tester.pump(const Duration(seconds: 1));
-      await tester.pump(const Duration(seconds: 1));
-      late Uint8List bytes;
-      await tester.runAsync(() async {
-        final render =
-            boundary.currentContext!.findRenderObject()!
-                as RenderRepaintBoundary;
-        final image = await render.toImage();
-        bytes = (await image.toByteData())!.buffer.asUint8List();
-        image.dispose();
-      });
-      return bytes;
-    }
-
-    int count(Uint8List bytes, Color color) {
-      final r = (color.r * 255).round();
-      final g = (color.g * 255).round();
-      final b = (color.b * 255).round();
-      var n = 0;
-      for (var i = 0; i < bytes.length; i += 4) {
-        if (bytes[i] == r && bytes[i + 1] == g && bytes[i + 2] == b) n++;
+        );
+        // Past the theme's own cross-fade.
+        await tester.pump(const Duration(seconds: 1));
+        await tester.pump(const Duration(seconds: 1));
+        late Uint8List bytes;
+        await tester.runAsync(() async {
+          final render =
+              boundary.currentContext!.findRenderObject()!
+                  as RenderRepaintBoundary;
+          final image = await render.toImage();
+          bytes = (await image.toByteData())!.buffer.asUint8List();
+          image.dispose();
+        });
+        return bytes;
       }
-      return n;
-    }
 
-    for (final brightness in Brightness.values) {
-      final subtleTheme = UnaThemeData(brightness: brightness);
-      final scheme = subtleTheme.colorScheme;
-      final subtle = await paint(subtleTheme);
-      final bold = await paint(
-        UnaThemeData(brightness: brightness, menuAccent: UnaMenuAccent.bold),
-      );
-      // The sample does draw with the accent — an opaque one in the light
-      // scheme, where it can be counted —
-      if (brightness == Brightness.light) {
-        expect(count(subtle, scheme.accent), greaterThan(8000));
+      int count(Uint8List bytes, Color color) {
+        final r = (color.r * 255).round();
+        final g = (color.g * 255).round();
+        final b = (color.b * 255).round();
+        var n = 0;
+        for (var i = 0; i < bytes.length; i += 4) {
+          if (bytes[i] == r && bytes[i + 1] == g && bytes[i + 2] == b) n++;
+        }
+        return n;
       }
-      // …and not a pixel of it differs.
-      expect(listEquals(bold, subtle), isTrue, reason: '$brightness');
-    }
-  });
+
+      for (final brightness in Brightness.values) {
+        final subtleTheme = UnaThemeData(brightness: brightness);
+        final scheme = subtleTheme.colorScheme;
+        final subtle = await paint(subtleTheme);
+        final bold = await paint(
+          UnaThemeData(brightness: brightness, menuAccent: UnaMenuAccent.bold),
+        );
+        // The sample does draw with the accent — an opaque one in the light
+        // scheme, where it can be counted —
+        if (brightness == Brightness.light) {
+          expect(count(subtle, scheme.accent), greaterThan(8000));
+        }
+        // …and not a pixel of it differs.
+        expect(listEquals(bold, subtle), isTrue, reason: '$brightness');
+      }
+    },
+  );
 }

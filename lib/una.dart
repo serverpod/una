@@ -142,7 +142,6 @@ export 'src/components/line_chart.dart';
 export 'src/components/list_detail_layout.dart';
 export 'src/components/list_section.dart' hide debugListSectionDivider;
 export 'src/components/list_tile.dart';
-export 'src/components/markdown.dart';
 export 'src/components/menubar.dart';
 export 'src/components/navigation_bar.dart'
     hide DestinationIcon, badgedDestinationIcon;

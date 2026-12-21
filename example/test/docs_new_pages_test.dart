@@ -332,7 +332,8 @@ void main() {
       await tester.runAsync(() async {
         for (final path in shown) {
           final source = await rootBundle.loadString(path, cache: false);
-          expect(source, contains('package:una/una.dart'));
+          // una's barrel, or una_markdown's for a Markdown example.
+          expect(source, contains(RegExp('package:una(_markdown)?/')));
         }
       });
 

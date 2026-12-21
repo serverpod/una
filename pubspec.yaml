@@ -3,7 +3,7 @@ description: >-
   A themeable Flutter design system: 100+ widgets, frosted-glass surfaces,
   desktop and phone metrics in one theme, Liquid Glass on iOS and macOS,
   and no Material dependency.
-version: 0.1.4
+version: 0.1.5
 homepage: https://una.serverpod.dev/
 repository: https://github.com/serverpod/una
 issue_tracker: https://github.com/serverpod/una/issues
@@ -18,8 +18,8 @@ screenshots:
     path: assets/screenshot.webp
 
 environment:
-  sdk: ">=3.14.0 <4.0.0"
-  flutter: ">=3.50.0"
+  sdk: ">=3.13.3 <4.0.0"
+  flutter: ">=3.47.3"
 
 dependencies:
   boxy: ^2.1.2
@@ -37,11 +37,6 @@ dependencies:
   # those files import from the package's `src/`, so the upper bound is the
   # last minor version they were checked against, not the next major.
   liquid_glass_widgets: ">=1.21.0 <1.25.0"
-  # UnaMarkdown's parser, streaming hold-back and selection. Only
-  # lib/src/components/markdown.dart imports it: see CLAUDE.md, "Markdown".
-  # Held to the minor version whose handle offsets una's handle is drawn
-  # against.
-  markdown_kit: ">=1.0.2 <1.1.0"
   # Only for the springs handed to turns (motor's `Motion`, imported with a
   # prefix: una has a `Motion` of its own).
   motor: ^2.0.0

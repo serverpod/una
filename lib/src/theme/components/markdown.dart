@@ -5,6 +5,9 @@ part 'markdown.g.theme.dart';
 
 /// The theme of `UnaMarkdown`: every value the widget does not set itself.
 ///
+/// `UnaMarkdown` is in the `una_markdown` package, which needs Flutter 3.50;
+/// its theme is una's, so it follows the app theme like every component.
+///
 /// Text styles here are merged over what `UnaMarkdown` derives from the app
 /// theme, which is itself built on the ambient `DefaultTextStyle`: inside a
 /// `UnaChatBubble` the Markdown takes the bubble's ink. Colours left null

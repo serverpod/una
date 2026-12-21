@@ -4,6 +4,7 @@ import 'package:una/src/components/surface.dart';
 import 'package:una/una.dart';
 
 import '../../frame_sampler.dart';
+import '../../real_shadows.dart';
 
 /// A floating surface's shadow is outside its shape and nowhere else.
 ///
@@ -71,9 +72,6 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
     addTearDown(tester.view.reset);
-    // flutter_test drops the blur of every shadow; these are about it.
-    debugDisableShadows = false;
-    addTearDown(() => debugDisableShadows = true);
     final sampler = FrameSampler();
     // A fresh tree each time: the second render of a pair must not inherit
     // an open overlay from the first.
@@ -235,7 +233,7 @@ void main() {
   for (final brightness in Brightness.values) {
     final mode = brightness.name;
 
-    testWidgets('$mode: a glass menu', (tester) async {
+    testWidgetsWithShadows('$mode: a glass menu', (tester) async {
       late UnaPopoverController controller;
       await expectShadowOutside(
         tester,
@@ -276,7 +274,9 @@ void main() {
       );
     });
 
-    testWidgets('$mode: a glass tooltip and its arrow', (tester) async {
+    testWidgetsWithShadows('$mode: a glass tooltip and its arrow', (
+      tester,
+    ) async {
       late UnaPopoverController controller;
       Offset arrowTip(WidgetTester tester) {
         // The arrow is a square turned 45° around this box's centre, which
@@ -352,7 +352,9 @@ void main() {
       ('glass', StyleTokens.fluid),
       ('solid', StyleTokens.crisp),
     ]) {
-      testWidgets('$mode: a $finish popover and its arrow', (tester) async {
+      testWidgetsWithShadows('$mode: a $finish popover and its arrow', (
+        tester,
+      ) async {
         late UnaPopoverController controller;
         Offset arrowTip(WidgetTester tester) {
           // In the arrow and outside the box, as for the tooltip: the
@@ -423,7 +425,7 @@ void main() {
       });
     }
 
-    testWidgets('$mode: a glass command palette', (tester) async {
+    testWidgetsWithShadows('$mode: a glass command palette', (tester) async {
       await expectShadowOutside(
         tester,
         name: 'command',
@@ -453,7 +455,7 @@ void main() {
       );
     });
 
-    testWidgets('$mode: a glass toast', (tester) async {
+    testWidgetsWithShadows('$mode: a glass toast', (tester) async {
       await expectShadowOutside(
         tester,
         name: 'toast',

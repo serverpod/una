@@ -1,0 +1,16 @@
+include: package:very_good_analysis/analysis_options.yaml
+
+analyzer:
+  errors:
+    specify_nonobvious_property_types: ignore
+    discarded_futures: ignore
+    cascade_invocations: ignore
+  exclude:
+    - build/**
+
+formatter:
+  trailing_commas: preserve
+
+linter:
+  rules:
+    public_member_api_docs: true

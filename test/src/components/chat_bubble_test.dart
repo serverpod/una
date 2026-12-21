@@ -913,11 +913,22 @@ void main() {
       expect(tester.binding.hasScheduledFrame, isTrue);
     });
 
-    for (final (name, data) in const [
-      ('animations are disabled', MediaQueryData(disableAnimations: true)),
-      ('motion is reduced', MediaQueryData(reduceMotion: true)),
+    for (final (name, data, reduceMotion) in const [
+      (
+        'animations are disabled',
+        MediaQueryData(disableAnimations: true),
+        false,
+      ),
+      ('motion is reduced', MediaQueryData(), true),
     ]) {
       testWidgets('stands still when $name', (tester) async {
+        if (reduceMotion) {
+          tester.platformDispatcher.accessibilityFeaturesTestValue =
+              const FakeAccessibilityFeatures(reduceMotion: true);
+          addTearDown(
+            tester.platformDispatcher.clearAccessibilityFeaturesTestValue,
+          );
+        }
         await pumpUna(
           tester,
           MediaQuery(

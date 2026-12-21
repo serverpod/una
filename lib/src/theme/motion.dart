@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:flutter/physics.dart';
 import 'package:flutter/widgets.dart';
 import 'package:una/src/theme/theme.dart';
+import 'package:una/src/utils/reduce_motion.dart';
 
 /// A spring, described the way a designer reads one: how long it takes and
 /// how much it bounces.
@@ -293,16 +294,14 @@ class Motion {
   /// The motion to animate with at [context]: the theme's, or its
   /// [reduce]d form when the platform asks for reduced motion
   /// (Android's Remove animations, `MediaQuery.disableAnimationsOf`, or
-  /// iOS's Reduce Motion, `MediaQuery.reduceMotionOf`).
+  /// iOS's Reduce Motion, read from the platform's accessibility features:
+  /// see `motionReducedOf`).
   ///
   /// Every component reads its motion through this, never from the style
   /// directly, so the accessibility setting is honoured in one place.
   static Motion of(BuildContext context) {
     final motion = UnaTheme.of(context).motion;
-    final reduce =
-        (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ||
-        (MediaQuery.maybeReduceMotionOf(context) ?? false);
-    return reduce ? motion.reduce() : motion;
+    return motionReducedOf(context) ? motion.reduce() : motion;
   }
 
   /// The duration of a quick change: a hover colour, a press, a small fade.

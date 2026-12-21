@@ -1,0 +1,35 @@
+name: una_markdown
+description: >-
+  Markdown for una: an assistant's replies, streamed, in the app's theme,
+  with una's selection menus and code blocks.
+version: 0.1.5
+homepage: https://una.serverpod.dev/
+repository: https://github.com/serverpod/una/tree/main/packages/una_markdown
+issue_tracker: https://github.com/serverpod/una/issues
+topics:
+  - markdown
+  - user-interface
+  - design-system
+  - chat
+
+# Above una's own floor (Flutter 3.47): markdown_kit asks for 3.50.
+environment:
+  sdk: ">=3.14.0 <4.0.0"
+  flutter: ">=3.50.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+  # The parser, streaming hold-back and selection. Only lib/src/markdown.dart
+  # imports it, and no type of it is public. Held to the minor version whose
+  # handle offsets the handle here is drawn against.
+  markdown_kit: ">=1.0.2 <1.1.0"
+  # The una released with it, up to its next minor version: this package
+  # reaches into its src/ for the desktop selection menu
+  # (lib/src/markdown.dart). The first una without UnaMarkdown is 0.1.5.
+  una: ">=0.1.5 <0.2.0"
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  very_good_analysis: ^10.0.0

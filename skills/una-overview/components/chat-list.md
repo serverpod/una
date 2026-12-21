@@ -241,13 +241,14 @@ class _ChatListStreamExampleState extends State<ChatListStreamExample> {
 
 ## An assistant
 
-The question just asked is the `pinnedId`: it glides to the top of the view and stays there while the answer streams in below it, a `UnaMarkdown` that is still `streaming`. Once the answer is taller than the view the list follows its end; a scroll by the reader lets go of the pin. A `UnaMarkdownSelectionArea` around the list lets a selection run across the answers.
+The question just asked is the `pinnedId`: it glides to the top of the view and stays there while the answer streams in below it, a `UnaMarkdown` (from `una_markdown`) that is still `streaming`. Once the answer is taller than the view the list follows its end; a scroll by the reader lets go of the pin. A `UnaMarkdownSelectionArea` around the list lets a selection run across the answers.
 
 ```dart
 import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:una/una.dart';
+import 'package:una_markdown/una_markdown.dart';
 
 /// A conversation with an assistant. The question just asked is pinned to
 /// the top while its answer streams in below it as Markdown; once the

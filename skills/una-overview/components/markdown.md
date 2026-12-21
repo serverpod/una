@@ -1,6 +1,6 @@
 # Markdown
 
-Markdown as an assistant writes it. `UnaMarkdown` renders GitHub-flavoured Markdown in the app theme: headings, lists and task lists, fenced code, tables, quotes, alerts, links, images and footnotes. It can be selected and copied, and it shows a reply while it is still streaming in. It takes the ambient text style, so inside a `UnaChatBubble` it writes in the bubble's ink, with code, tables and quotes washed in it.
+Markdown as an assistant writes it. `UnaMarkdown` renders GitHub-flavoured Markdown in the app theme: headings, lists and task lists, fenced code, tables, quotes, alerts, links, images and footnotes. It can be selected and copied, and it shows a reply while it is still streaming in. It takes the ambient text style, so inside a `UnaChatBubble` it writes in the bubble's ink, with code, tables and quotes washed in it. It is a package of its own, `una_markdown` (`flutter pub add una_markdown`, then `import 'package:una_markdown/una_markdown.dart'`), which needs Flutter 3.50 where una itself runs on 3.47; its theme, `UnaMarkdownTheme`, is una's.
 
 ## A document
 
@@ -8,7 +8,7 @@ Select any of it with a mouse or a long press, and copy it as text or as Markdow
 
 ```dart
 import 'package:flutter/widgets.dart';
-import 'package:una/una.dart';
+import 'package:una_markdown/una_markdown.dart';
 
 /// GitHub-flavoured Markdown in the app's theme: headings, lists, code,
 /// tables, quotes and alerts. Select any of it and copy it as text or as
@@ -63,6 +63,7 @@ import 'dart:async';
 
 import 'package:flutter/widgets.dart';
 import 'package:una/una.dart';
+import 'package:una_markdown/una_markdown.dart';
 
 /// An assistant's reply streamed in a few characters at a time. What is
 /// not finished yet — a `**` waiting for its pair, half a link, a table's

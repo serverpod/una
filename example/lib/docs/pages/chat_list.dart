@@ -50,7 +50,8 @@ final chatListDoc = ComponentDoc(
       description:
           'The question just asked is the `pinnedId`: it glides to the top '
           'of the view and stays there while the answer streams in below '
-          'it, a `UnaMarkdown` that is still `streaming`. Once the answer '
+          'it, a `UnaMarkdown` (from `una_markdown`) that is still '
+          '`streaming`. Once the answer '
           'is taller than the view the list follows its end; a scroll by '
           'the reader lets go of the pin. A `UnaMarkdownSelectionArea` '
           'around the list lets a selection run across the answers.',

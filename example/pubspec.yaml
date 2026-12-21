@@ -14,12 +14,22 @@ dependencies:
     sdk: flutter
   una:
     path: ..
+  # Markdown is a package of its own (it needs Flutter 3.50, una 3.47), so
+  # the docs site needs 3.50 too.
+  una_markdown:
+    path: ../packages/una_markdown
   flutter_solidart: ^2.1.0
   google_fonts: ^8.2.1
   disco: ^1.0.3+1
   syntax_highlight: ^0.5.0
   url_launcher: ^6.3.3
   flutter_svg: ^2.5.1
+
+# una_markdown takes una from pub.dev; the docs show the una beside them, so
+# both use that one.
+dependency_overrides:
+  una:
+    path: ..
 
 dev_dependencies:
   flutter_test:

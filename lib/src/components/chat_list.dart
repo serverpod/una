@@ -228,7 +228,8 @@ typedef UnaChatListJumpBuilder = Widget Function(
 /// See also:
 ///
 ///  * `UnaStreamingText`, for a message that arrives a piece at a time.
-///  * `UnaMarkdown`, for an assistant's reply, streamed or not.
+///  * `UnaMarkdown` (the `una_markdown` package), for an assistant's reply,
+///    streamed or not.
 ///  * `UnaTypingIndicator`, which goes in a bubble while someone is typing.
 class UnaChatList<T> extends StatefulWidget {
   /// Creates a list of [messages].

@@ -5,6 +5,7 @@ import 'package:flutter/scheduler.dart';
 import 'package:flutter/widgets.dart';
 import 'package:una/src/theme/data.dart';
 import 'package:una/src/theme/theme.dart';
+import 'package:una/src/utils/reduce_motion.dart';
 
 /// Applies [data] to [child] and, when it changes, fades from what was on
 /// screen to the new look.
@@ -27,7 +28,7 @@ import 'package:una/src/theme/theme.dart';
 ///   being dragged. The first of them fades; while they keep coming the
 ///   theme follows the pointer directly.
 ///
-/// With `MediaQuery.disableAnimations` or `MediaQuery.reduceMotion`
+/// With `MediaQuery.disableAnimations` or the platform's Reduce Motion
 /// nothing fades.
 class UnaCrossFadeTheme extends StatefulWidget {
   /// Creates a theme that cross-fades when [data] changes.
@@ -95,8 +96,7 @@ class _CrossFadeThemeState extends State<UnaCrossFadeTheme>
     if (fade == null ||
         streaming ||
         widget.duration <= Duration.zero ||
-        (MediaQuery.maybeDisableAnimationsOf(context) ?? false) ||
-        (MediaQuery.maybeReduceMotionOf(context) ?? false)) {
+        motionReducedOf(context)) {
       return;
     }
     // What is on screen now — the frame painted under the old theme, with
